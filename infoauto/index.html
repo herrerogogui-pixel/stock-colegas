@@ -116,7 +116,7 @@
   <section id="t-subir" class="hidden">
     <div class="card">
       <h3>Subir una edición escaneada</h3>
-      <div class="tip">Subí el PDF o las fotos de la guía. La app lee el texto de cada página para que después se pueda buscar. Tarda unos segundos por página: dejá esta pantalla abierta hasta que termine (no cambies de pestaña ni bloquees el celular). Para guías grandes usá la PC: es más rápido y lee mejor.</div>
+      <div class="tip">Subí el PDF o las fotos de la guía. Cada página se guarda y se lee con IA (Claude), que arma la tabla de marcas, modelos y precios por año. Tarda unos 20 a 40 segundos por página: dejá esta pantalla abierta hasta que termine. Mejor desde la PC.</div>
       <div class="row" style="margin-top:12px">
         <label>Nombre de la edición<input id="eNombre" placeholder="Ej: InfoAuto Diciembre 2026"></label>
         <label style="flex:0 1 180px">Fecha<input id="eFecha" type="date"></label>
@@ -128,10 +128,10 @@
         <label>Archivos (PDF o fotos)<input id="eFiles" type="file" accept="application/pdf,image/*" multiple></label>
         <label style="flex:0 1 180px">Empezar desde la página<input id="eDesde" type="number" min="1" value="1" inputmode="numeric"></label>
       </div>
-      <p class="muted" style="margin:6px 0 0">Si se cortó a mitad de camino: elegí el mismo archivo, la misma edición y la página donde quedó. Las páginas ya leídas no se pierden.</p>
+      <p class="muted" style="margin:6px 0 0">Si se cortó a mitad de camino: elegí el mismo archivo, la misma edición y la página donde quedó. Lo ya leído no se pierde.</p>
       <div class="row" style="margin-top:12px">
         <button class="btn" id="upBtn" onclick="subir()">Subir y leer páginas</button>
-        <button class="btn ghost hidden" id="stopBtn" onclick="stopUpload = true">Detener</button>
+        <button class="btn ghost hidden" id="stopBtn" onclick="stopUpload = true">Detener al terminar esta página</button>
       </div>
       <div id="upBox" class="hidden">
         <div class="prog"><div id="upBar"></div></div>
@@ -145,6 +145,7 @@
     <div class="card">
       <h3>Ediciones cargadas</h3>
       <div id="edList" class="muted">Cargando…</div>
+      <div id="edBox" class="hidden"><div class="prog"><div id="edBar"></div></div><p class="muted" id="edMsg"></p></div>
     </div>
   </section>
 </main>
@@ -158,15 +159,12 @@
     <button class="btn ghost small" onclick="zoom(1)">+</button>
     <button class="btn ghost small" onclick="pageStep(-1)">‹ Ant.</button>
     <button class="btn ghost small" onclick="pageStep(1)">Sig. ›</button>
-    <button class="btn ghost small adminOnly" id="vEditBtn" onclick="toggleEdit()">Corregir texto</button>
+    <button class="btn ghost small" onclick="toggleRows()">Filas leídas</button>
+    <button class="btn ghost small adminOnly" onclick="releerActual()">Releer con IA</button>
     <button class="btn small" onclick="closeViewer()">✕</button>
   </div>
   <div class="scroll" id="vScroll"><img id="vImg" alt="Página escaneada"></div>
-  <div id="vEdit" class="hidden" style="padding:10px 12px;background:#fff">
-    <p class="muted" style="margin:0 0 6px">Texto leído de esta página. Corregí lo que esté mal leído (por ejemplo un modelo o un precio) y guardá: la búsqueda usa este texto.</p>
-    <textarea id="vText"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" onclick="saveText()">Guardar texto</button><span class="muted" id="vSaved"></span></div>
-  </div>
+  <div id="vRows" class="hidden scroll" style="background:#fff;padding:10px 12px"></div>
 </div>
 
 <script src="../config.js?v=5"></script>
@@ -182,6 +180,7 @@ let sb, me, eds = [], stopUpload = false;
 
 function toEmail(u) { u = String(u).trim().toLowerCase(); return u.includes('@') ? u : `${u.replace(/\s+/g, '')}@${C.domain || 'stockcolegas.app'}`; }
 const isAdmin = () => me && me.role === 'admin';
+const fmtN = v => Number(v).toLocaleString('es-AR');
 
 /* ---------- inicio ---------- */
 async function boot() {
@@ -217,133 +216,165 @@ async function loadEds() {
   const { data, error } = await sb.from('infoauto_ediciones').select('*').order('fecha', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
   if (error) { $('sInfo').innerHTML = `<span class="err">${esc(error.message)}</span>`; return; }
   eds = data || [];
-  const opts = eds.map(e => `<option value="${e.id}">${esc(e.nombre)} (${e.paginas} pág.)</option>`).join('');
+  const opts = eds.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
+  const cur = $('ed').value;
   $('ed').innerHTML = eds.length ? opts + (eds.length > 1 ? '<option value="*">Todas las ediciones</option>' : '') : '<option value="">Sin ediciones</option>';
+  if (cur && [...$('ed').options].some(o => o.value === cur)) $('ed').value = cur;
   $('eExist').innerHTML = '<option value="">— Edición nueva —</option>' + opts;
   $('sInfo').textContent = eds.length ? '' : (isAdmin() ? 'Todavía no hay ninguna guía cargada. Subila desde la pestaña ⬆️ Subir.' : 'Todavía no hay ninguna guía cargada.');
 }
+const edName = id => (eds.find(x => x.id === id) || {}).nombre || '';
 
 /* ---------- búsqueda ---------- */
-const YEAR_HEAD = /\b(19[89]\d|20[0-4]\d)\b|\b[0o]\s?km\b/gi;
-function isHeader(line) { return (line.match(YEAR_HEAD) || []).length >= 3; }
-function hl(line, words, year) {
-  let out = esc(line);
-  const marks = [...words].sort((a, b) => b.length - a.length);
-  // resaltar sin importar tildes/mayúsculas: buscamos en la versión normalizada
-  const n = norm(line), spans = [];
-  for (const w of marks) { let i = 0; while ((i = n.indexOf(w, i)) !== -1) { spans.push([i, i + w.length, 'w']); i += w.length; } }
-  if (year) { const re = new RegExp(`\\b${year}\\b`, 'g'); let m; while ((m = re.exec(n))) spans.push([m.index, m.index + year.length, 'y']); }
-  if (!spans.length) return out;
-  spans.sort((a, b) => a[0] - b[0]);
-  let res = '', pos = 0;
-  for (const [s, e, k] of spans) { if (s < pos) continue; res += esc(line.slice(pos, s)) + `<mark${k === 'y' ? ' class="yr"' : ''}>` + esc(line.slice(s, e)) + '</mark>'; pos = e; }
-  return res + esc(line.slice(pos));
-}
-const PRICE = /\d{1,3}(?:\.\d{3})+/g;
-function headerCols(line) {
-  const cols = []; let m; const re = new RegExp(YEAR_HEAD.source, 'gi');
-  while ((m = re.exec(line))) cols.push({ label: /km/i.test(m[0]) ? '0 km' : m[0], c: m.index + m[0].length / 2 });
-  return cols;
-}
-function parseRow(line, cols) {
-  const prices = []; let m; const re = new RegExp(PRICE.source, 'g');
-  while ((m = re.exec(line))) prices.push({ v: m[0], c: m.index + m[0].length / 2, i: m.index });
-  if (!prices.length) return null;
-  const name = line.slice(0, prices[0].i).trim();
-  if (!name) return null;
-  let out;
-  if (cols && cols.length) {
-    // alinear cada precio con la columna de año más cercana; si la lectura corrió las posiciones, alinear por la derecha
-    const used = new Set(); out = prices.map(p => { let best = null, d = 1e9; cols.forEach((c, k) => { const dd = Math.abs(c.c - p.c); if (dd < d && !used.has(k)) { d = dd; best = k; } }); used.add(best); return { y: cols[best].label, v: p.v }; });
-    const ordered = out.map(o => cols.findIndex(c => c.label === o.y));
-    if (ordered.some((k, i) => i && k <= ordered[i - 1])) { const off = cols.length - prices.length; out = prices.map((p, i) => ({ y: (cols[off + i] || {}).label || '?', v: p.v })); }
-  } else out = prices.map(p => ({ y: '', v: p.v }));
-  return { name, out };
-}
-function hitHtml(line, words, year, cols) {
-  const r = parseRow(line, cols);
-  if (!r) return `<div class="ln">${hl(line, words, year)}</div>`;
-  return `<div class="hit"><div class="nm">${hl(r.name, words, '')}</div><div class="chips">${r.out.map(o => `<div class="chip${year && o.y === year ? ' on' : ''}">${o.y ? `<span>${esc(o.y)}</span>` : ''}${esc(o.v)}</div>`).join('')}</div></div>`;
+function yearKeys(p) { return Object.keys(p || {}).sort((a, b) => (a === '0km' ? -1 : b === '0km' ? 1 : b - a)); }
+function hlWords(text, words) {
+  const n = norm(text), spans = [];
+  for (const w of words) { let i = 0; while ((i = n.indexOf(w, i)) !== -1) { spans.push([i, i + w.length]); i += w.length; } }
+  if (!spans.length) return esc(text);
+  spans.sort((a, b) => a[0] - b[0]); let res = '', pos = 0;
+  for (const [s, e] of spans) { if (s < pos) continue; res += esc(text.slice(pos, s)) + '<mark>' + esc(text.slice(s, e)) + '</mark>'; pos = e; }
+  return res + esc(text.slice(pos));
 }
 let lastPages = [];
 async function buscar(e) {
   e && e.preventDefault();
-  const words = norm($('q').value).split(/\s+/).filter(w => w.length >= 2);
+  const words = norm($('q').value).split(/\s+/).filter(w => w.length >= 1);
   const year = ($('anio').value.match(/\d{4}/) || [''])[0];
   const box = $('results');
   if (!words.length) { box.innerHTML = '<div class="card empty">Escribí una marca, modelo o versión.</div>'; return; }
   if (!eds.length) { box.innerHTML = '<div class="card empty">No hay guías cargadas.</div>'; return; }
   box.innerHTML = '<div class="card empty">Buscando…</div>';
-  let q = sb.from('infoauto_paginas').select('id,edicion,nro,imagen,texto').order('nro');
+  let q = sb.from('infoauto_precios').select('id,edicion,pagina,marca,modelo,precios').order('marca').order('modelo').limit(300);
   if ($('ed').value && $('ed').value !== '*') q = q.eq('edicion', $('ed').value);
-  // la página tiene que contener al menos la palabra más larga
-  const key = [...words].sort((a, b) => b.length - a.length)[0];
-  q = q.ilike('texto_norm', `%${key}%`).limit(200);
+  for (const w of words) q = q.ilike('busqueda', `%${w}%`);
   const { data, error } = await q;
   if (error) { box.innerHTML = `<div class="card err">${esc(error.message)}</div>`; return; }
-  const results = [];
-  for (const p of data || []) {
-    const lines = p.texto.split('\n');
-    const ln = lines.map(norm);
-    const pageHas = words.filter(w => ln.some(l => l.includes(w))).length;
-    if (pageHas < Math.min(words.length, Math.max(1, words.length - 1))) continue; // casi todas las palabras en la página
-    const scored = ln.map((l, i) => ({ i, s: words.filter(w => l.includes(w)).length + (year && new RegExp(`\\b${year}\\b`).test(l) ? .5 : 0) }));
-    const best = Math.max(...scored.map(x => x.s));
-    if (best < 1) continue;
-    const hits = scored.filter(x => x.s >= Math.max(1, Math.floor(best))).map(x => x.i);
-    // encabezado de años más cercano arriba de la primera coincidencia
-    const top = scored.filter(x => x.s === best)[0].i; let head = -1; for (let i = top; i >= 0; i--) if (isHeader(lines[i])) { head = i; break; }
-    results.push({ p, lines, hits: hits.slice(0, 30), head, score: best * 100 + hits.length * -0.01 + pageHas });
-  }
-  results.sort((a, b) => b.score - a.score);
-  lastPages = results.map(r => r.p);
-  if (!results.length) { box.innerHTML = `<div class="card empty">No encontramos "${esc($('q').value)}". Probá con menos palabras o como figura en la guía (por ejemplo "AMAROK" en vez de "Amarok Comfortline 4x4").</div>`; return; }
-  const edName = id => (eds.find(x => x.id === id) || {}).nombre || '';
-  box.innerHTML = results.slice(0, 40).map((r, k) => `
-    <div class="res">
-      <div class="hd"><b>${esc(edName(r.p.edicion))} · Página ${r.p.nro}</b>
-        <button class="btn ghost small" onclick="openPage(${k})">Ver página</button></div>
-      <div>${r.hits.map(i => hitHtml(r.lines[i], words, year, r.head >= 0 ? headerCols(r.lines[r.head]) : null)).join('')}</div>
-      <details class="raw"><summary>Ver texto como figura en la guía</summary><div class="lines">
-        ${r.head >= 0 ? `<div class="ln head">${hl(r.lines[r.head], [], year)}</div>` : ''}
-        ${r.hits.map(i => `<div class="ln">${hl(r.lines[i], words, year)}</div>`).join('')}
-      </div></details>
-    </div>`).join('') + (results.length > 40 ? `<p class="muted">Mostrando 40 de ${results.length} páginas. Agregá más palabras para afinar.</p>` : '');
-  $('sInfo').textContent = `${results.length} página${results.length === 1 ? '' : 's'} con coincidencias.` + (year ? ' En verde, el año buscado.' : '');
+  let rows = data || [];
+  if (year) rows.sort((a, b) => (b.precios[year] ? 1 : 0) - (a.precios[year] ? 1 : 0));
+  if (!rows.length) { box.innerHTML = `<div class="card empty">No encontramos "${esc($('q').value)}". Probá con menos palabras o como figura en la guía (por ejemplo "AMAROK").</div>`; $('sInfo').textContent = ''; return; }
+  const groups = {};
+  rows.forEach(r => { const k = (r.marca || 'Sin marca') + '|' + r.edicion; (groups[k] = groups[k] || []).push(r); });
+  lastPages = [];
+  box.innerHTML = Object.entries(groups).map(([k, list]) => {
+    const [marca, ed] = k.split('|');
+    return `<div class="res"><div class="hd"><b>${hlWords(marca, words)}</b><span class="muted">${esc(edName(ed))}</span></div>
+      ${list.map(r => {
+        const ks = yearKeys(r.precios);
+        const pi = lastPages.push({ edicion: r.edicion, nro: r.pagina }) - 1;
+        return `<div class="hit"><div class="nm" style="display:flex;justify-content:space-between;gap:8px"><span>${hlWords(r.modelo, words)}</span>
+          <button class="btn ghost small" onclick="openPage(${pi})">Pág. ${r.pagina}</button></div>
+          <div class="chips">${ks.length ? ks.map(y => `<div class="chip${year && y === year ? ' on' : ''}"><span>${y === '0km' ? '0 km' : y}</span>${fmtN(r.precios[y])}</div>`).join('') : '<span class="muted">Sin precios</span>'}</div></div>`;
+      }).join('')}</div>`;
+  }).join('') + (rows.length >= 300 ? '<p class="muted">Se muestran los primeros 300. Agregá más palabras para afinar.</p>' : '');
+  $('sInfo').textContent = `${rows.length} versión${rows.length === 1 ? '' : 'es'} encontrada${rows.length === 1 ? '' : 's'}.` + (year ? ` En verde, ${year}.` : '') + ' Precios tal como figuran en la guía.';
 }
 
 /* ---------- visor ---------- */
-let vIdx = -1, vScale = 1, vPage = null;
+let vScale = 1, vPage = null;
 async function openPage(k) {
-  vIdx = k; vPage = lastPages[k]; vScale = 1;
-  const ed = eds.find(x => x.id === vPage.edicion) || {};
-  $('vTitle').textContent = `${ed.nombre || ''} · Página ${vPage.nro}`;
+  const ref = lastPages[k];
+  const { data } = await sb.from('infoauto_paginas').select('*').eq('edicion', ref.edicion).eq('nro', ref.nro).maybeSingle();
+  if (!data) { alert('No se encontró la página.'); return; }
+  await showPage(data);
+}
+async function showPage(p) {
+  vPage = p; vScale = 1;
+  $('vTitle').textContent = `${edName(p.edicion)} · Página ${p.nro}`;
   $('vImg').removeAttribute('src'); $('vImg').style.width = '100%';
-  $('viewer').classList.remove('hidden'); $('vEdit').classList.add('hidden'); $('vScroll').classList.remove('hidden');
-  $('vText').value = vPage.texto; $('vSaved').textContent = '';
-  if (vPage.imagen) { const { data } = await sb.storage.from(BUCKET).createSignedUrl(vPage.imagen, 3600); if (data) $('vImg').src = data.signedUrl; }
+  $('viewer').classList.remove('hidden'); $('vRows').classList.add('hidden'); $('vScroll').classList.remove('hidden');
+  if (p.imagen) { const { data } = await sb.storage.from(BUCKET).createSignedUrl(p.imagen, 3600); if (data) $('vImg').src = data.signedUrl; }
 }
 async function pageStep(d) {
   if (!vPage) return;
-  const { data } = await sb.from('infoauto_paginas').select('id,edicion,nro,imagen,texto').eq('edicion', vPage.edicion).eq('nro', vPage.nro + d).maybeSingle();
-  if (!data) return;
-  lastPages.push(data); await openPage(lastPages.length - 1);
+  const { data } = await sb.from('infoauto_paginas').select('*').eq('edicion', vPage.edicion).eq('nro', vPage.nro + d).maybeSingle();
+  if (data) await showPage(data);
 }
 function zoom(d) { vScale = Math.min(4, Math.max(1, vScale + d * .5)); $('vImg').style.width = (vScale * 100) + '%'; }
 function closeViewer() { $('viewer').classList.add('hidden'); vPage = null; }
-function toggleEdit() { const on = $('vEdit').classList.toggle('hidden'); $('vScroll').classList.toggle('hidden', !on); }
-async function saveText() {
-  const t = $('vText').value;
-  const { error } = await sb.from('infoauto_paginas').update({ texto: t, texto_norm: norm(t) }).eq('id', vPage.id);
-  $('vSaved').textContent = error ? 'Error: ' + error.message : 'Guardado ✔';
-  if (!error) vPage.texto = t;
+document.addEventListener('keydown', e => { if (!$('viewer').classList.contains('hidden') && e.key === 'Escape') closeViewer(); });
+async function toggleRows() {
+  const show = $('vRows').classList.contains('hidden');
+  $('vRows').classList.toggle('hidden', !show); $('vScroll').classList.toggle('hidden', show);
+  if (show) await renderRows();
 }
-document.addEventListener('keydown', e => { if ($('viewer').classList.contains('hidden')) return; if (e.key === 'Escape') closeViewer(); });
+async function renderRows() {
+  const { data } = await sb.from('infoauto_precios').select('*').eq('edicion', vPage.edicion).eq('pagina', vPage.nro).order('created_at');
+  const rows = data || [];
+  $('vRows').innerHTML = rows.length ? `<p class="muted" style="margin:0 0 8px">${rows.length} filas leídas de esta página.${isAdmin() ? ' Tocá ✏️ para corregir una fila.' : ''}</p>` + rows.map(r => `
+    <div class="hit"><div class="nm">${esc(r.marca || '—')} · ${esc(r.modelo)} ${isAdmin() ? `<button class="btn ghost small" onclick="editRow('${r.id}')">✏️</button>` : ''}</div>
+    <div class="chips">${yearKeys(r.precios).map(y => `<div class="chip"><span>${y === '0km' ? '0 km' : y}</span>${fmtN(r.precios[y])}</div>`).join('')}</div></div>`).join('')
+    : `<p class="muted">Esta página todavía no fue leída con IA.${isAdmin() ? ' Tocá "Releer con IA".' : ''}</p>`;
+}
+async function editRow(id) {
+  const { data: r } = await sb.from('infoauto_precios').select('*').eq('id', id).single();
+  const modelo = prompt('Modelo / versión:', r.modelo); if (modelo === null) return;
+  const marca = prompt('Marca:', r.marca || ''); if (marca === null) return;
+  const cur = yearKeys(r.precios).map(y => `${y}=${r.precios[y]}`).join(', ');
+  const pr = prompt('Precios (año=precio, separados por coma). Ej: 0km=31944, 2024=27314', cur); if (pr === null) return;
+  const precios = {};
+  pr.split(',').forEach(x => { const [k, v] = x.split('=').map(s => s && s.trim()); const n = parseInt(String(v || '').replace(/\D/g, ''), 10); if (k && n) precios[/km/i.test(k) ? '0km' : k] = n; });
+  const { error } = await sb.from('infoauto_precios').update({ modelo: modelo.trim(), marca: marca.trim() || null, precios, busqueda: norm(`${marca} ${modelo}`) }).eq('id', id);
+  if (error) alert(error.message); else renderRows();
+}
 
-/* ---------- carga de librerías pesadas solo al subir ---------- */
+/* ---------- lectura con IA ---------- */
+function canvasToB64(cv, max = 2000, q = .85) {
+  const s = Math.min(1, max / Math.max(cv.width, cv.height));
+  let c = cv; if (s < 1) { c = document.createElement('canvas'); c.width = Math.round(cv.width * s); c.height = Math.round(cv.height * s); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); }
+  const url = c.toDataURL('image/jpeg', q); if (c !== cv) c.width = c.height = 0;
+  return url.split(',')[1];
+}
+// marca de la última tabla de cada columna, para tablas que siguen en la página siguiente
+let carry = {};
+async function leerConIA(cv, edicion, nro) {
+  const image = canvasToB64(cv);
+  let res, tries = 0;
+  while (true) {
+    const { data, error } = await sb.functions.invoke('infoauto-leer', { body: { image, media_type: 'image/jpeg' } });
+    if (!error && data && !data.error) { res = data; break; }
+    let msg = (data && data.error) || (error && error.message) || 'Error';
+    try { if (error && error.context) { const b = await error.context.json(); msg = b.error || msg; } } catch (e) {}
+    if (++tries >= 3 || /administrador|ANTHROPIC_API_KEY|credit|invalid x-api-key|authentication/i.test(msg)) throw new Error(msg);
+    await sleep(4000 * tries);
+  }
+  const filas = (res.filas || []).filter(f => f && f.modelo);
+  const rows = filas.map(f => {
+    const col = f.col || 1;
+    let marca = f.marca && String(f.marca).trim(); if (marca) carry[col] = marca; else marca = carry[col] || null;
+    const precios = {};
+    Object.entries(f.precios || {}).forEach(([k, v]) => { const n = parseInt(String(v).replace(/\D/g, ''), 10); if (n) precios[/km/i.test(k) ? '0km' : k] = n; });
+    const modelo = String(f.modelo).trim();
+    return { edicion, pagina: nro, marca, modelo, precios, busqueda: norm(`${marca || ''} ${modelo}`) };
+  });
+  await sb.from('infoauto_precios').delete().eq('edicion', edicion).eq('pagina', nro);
+  for (let i = 0; i < rows.length; i += 200) { const { error } = await sb.from('infoauto_precios').insert(rows.slice(i, i + 200)); if (error) throw error; }
+  const texto = rows.map(r => `${r.marca || ''} | ${r.modelo} | ${yearKeys(r.precios).map(y => `${y} ${r.precios[y]}`).join(' ')}`).join('\n');
+  await sb.from('infoauto_paginas').update({ leida: true, texto, texto_norm: norm(texto) }).eq('edicion', edicion).eq('nro', nro);
+  return { n: rows.length, truncada: res.truncada, usage: res.usage };
+}
+async function imgFromStorage(path) {
+  const { data } = await sb.storage.from(BUCKET).createSignedUrl(path, 600);
+  const img = new Image(); img.crossOrigin = 'anonymous'; img.src = data.signedUrl; await img.decode();
+  const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight; cv.getContext('2d').drawImage(img, 0, 0);
+  return cv;
+}
+async function releerActual() {
+  if (!vPage) return;
+  $('vRows').classList.remove('hidden'); $('vScroll').classList.add('hidden');
+  $('vRows').innerHTML = '<p class="muted">Leyendo la página con IA… (20 a 40 segundos)</p>';
+  try {
+    const prev = await sb.from('infoauto_precios').select('marca').eq('edicion', vPage.edicion).eq('pagina', vPage.nro - 1).order('created_at', { ascending: false }).limit(1);
+    carry = {}; if (prev.data && prev.data[0] && prev.data[0].marca) carry[1] = prev.data[0].marca;
+    const cv = await imgFromStorage(vPage.imagen);
+    const r = await leerConIA(cv, vPage.edicion, vPage.nro); cv.width = cv.height = 0;
+    await renderRows();
+    if (r.truncada) $('vRows').insertAdjacentHTML('afterbegin', '<p class="err">Ojo: la página es muy larga y la lectura quedó cortada. Revisá las últimas filas.</p>');
+  } catch (e) { $('vRows').innerHTML = `<p class="err">${esc(e.message || e)}</p>`; }
+}
+
+/* ---------- carga de librerías ---------- */
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); }); }
 async function libs() {
-  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
   if (!window.pdfjsLib) {
     await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
@@ -351,14 +382,13 @@ async function libs() {
 }
 
 /* ---------- subir ---------- */
-function setProg(done, total, msg) { $('upBar').style.width = (total ? Math.round(done / total * 100) : 0) + '%'; $('upMsg').textContent = msg; }
+function setProg(done, total, msg, bar = 'upBar', box = 'upMsg') { $(bar).style.width = (total ? Math.round(done / total * 100) : 0) + '%'; $(box).textContent = msg; }
 async function imageToCanvas(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const max = 2600, s = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
-  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); return cv;
+  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close && bmp.close(); return cv;
 }
-const BIG = (navigator.deviceMemory || 8) >= 6 && !/Android|iPhone|iPad/i.test(navigator.userAgent);
 async function openFiles(files) {
   const list = [];
   for (const f of files) {
@@ -372,8 +402,7 @@ async function openFiles(files) {
 async function renderPdfPage(doc, i) {
   const page = await doc.getPage(i);
   const vp1 = page.getViewport({ scale: 1 });
-  const target = BIG ? 3000 : 2000; // más resolución = mejor lectura, pero más memoria
-  const scale = Math.min(4, target / Math.max(vp1.width, vp1.height));
+  const scale = Math.min(4, 2600 / Math.max(vp1.width, vp1.height));
   const vp = page.getViewport({ scale });
   const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -381,16 +410,12 @@ async function renderPdfPage(doc, i) {
   page.cleanup();
   return cv;
 }
-function shrinkForStorage(cv) {
-  const max = 2000, s = Math.min(1, max / Math.max(cv.width, cv.height));
-  if (s === 1) return cv;
-  const c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * s); c2.height = Math.round(cv.height * s);
-  c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); return c2;
-}
 let wakeLock = null;
 async function keepAwake(on) {
   try { if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
 }
+let tokens = { in: 0, out: 0 };
+function costTxt() { return tokens.in ? ` · uso IA aprox. US$ ${((tokens.in * 2 + tokens.out * 10) / 1e6).toFixed(2)}` : ''; }
 async function subir() {
   const files = [...$('eFiles').files];
   const existing = $('eExist').value, nombre = $('eNombre').value.trim();
@@ -398,87 +423,107 @@ async function subir() {
   if (!files.length) { alert('Elegí el PDF o las fotos de la guía.'); return; }
   if (!existing && !nombre) { alert('Poné un nombre para la edición (por ejemplo "InfoAuto Diciembre 2026").'); return; }
   $('upBtn').disabled = true; $('stopBtn').classList.remove('hidden'); $('upBox').classList.remove('hidden'); stopUpload = false;
-  let worker, failed = [], done = 0, cur = 0, stoppedAt = 0;
+  let failed = [], done = 0, filasTot = 0, stoppedAt = 0, cur = 0; tokens = { in: 0, out: 0 }; carry = {};
   await keepAwake(true);
   try {
-    setProg(0, 1, 'Preparando el lector de texto (la primera vez tarda un poco)…');
-    await libs();
     setProg(0, 1, 'Abriendo el archivo…');
+    await libs();
     const list = await openFiles(files);
     const total = list.reduce((a, x) => a + x.n, 0);
     const todo = Math.max(0, total - desde + 1);
     if (!todo) throw new Error(`El archivo tiene ${total} página(s); no hay nada desde la página ${desde}.`);
-    worker = await Tesseract.createWorker('spa');
-    await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
     let ed;
     if (existing) ed = eds.find(x => x.id === existing);
     else {
       const { data, error } = await sb.from('infoauto_ediciones').insert({ nombre, fecha: $('eFecha').value || null }).select().single();
       if (error) throw error; ed = data;
     }
-    // Edición existente empezando en 1 = agregar al final. Empezando en otra página = retomar el mismo archivo.
     let offset = 0;
     if (existing && desde === 1) {
       const { data: last } = await sb.from('infoauto_paginas').select('nro').eq('edicion', ed.id).order('nro', { ascending: false }).limit(1);
       offset = last && last.length ? last[0].nro : 0;
     }
-    let g = 0, maxNro = 0;
+    if (desde > 1) {
+      const prev = await sb.from('infoauto_precios').select('marca').eq('edicion', ed.id).eq('pagina', offset + desde - 1).order('created_at', { ascending: false }).limit(1);
+      if (prev.data && prev.data[0] && prev.data[0].marca) carry[1] = prev.data[0].marca;
+    }
+    let g = 0;
     outer: for (const item of list) {
       for (let i = 1; i <= item.n; i++) {
         g++; if (g < desde) continue;
         cur = g;
         if (stopUpload) { stoppedAt = g; break outer; }
         const nro = offset + g;
-        setProg(done, todo, `Leyendo página ${g} de ${total}…` + (failed.length ? ` (${failed.length} con error)` : ''));
+        setProg(done, todo, `Página ${g} de ${total}: leyendo con IA…  (${filasTot} filas hasta ahora${failed.length ? `, ${failed.length} con error` : ''}${costTxt()})`);
         let cv = null;
         try {
           cv = item.doc ? await renderPdfPage(item.doc, i) : await imageToCanvas(item.f);
-          const { data: { text } } = await worker.recognize(cv);
-          const small = shrinkForStorage(cv);
-          const blob = await new Promise(r => small.toBlob(r, 'image/jpeg', .82));
-          if (small !== cv) { small.width = small.height = 0; }
+          // 1) guardar la imagen de la página
+          const sm = Math.min(1, 2400 / Math.max(cv.width, cv.height));
+          let st = cv; if (sm < 1) { st = document.createElement('canvas'); st.width = Math.round(cv.width * sm); st.height = Math.round(cv.height * sm); st.getContext('2d').drawImage(cv, 0, 0, st.width, st.height); }
+          const blob = await new Promise(r => st.toBlob(r, 'image/jpeg', .85)); if (st !== cv) st.width = st.height = 0;
           const path = `${ed.id}/${String(nro).padStart(4, '0')}-${Date.now()}.jpg`;
           const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
           if (up.error) throw up.error;
-          const clean = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
           const old = await sb.from('infoauto_paginas').select('imagen').eq('edicion', ed.id).eq('nro', nro).maybeSingle();
-          const ins = await sb.from('infoauto_paginas').upsert({ edicion: ed.id, nro, imagen: path, texto: clean, texto_norm: norm(clean) }, { onConflict: 'edicion,nro' });
+          const ins = await sb.from('infoauto_paginas').upsert({ edicion: ed.id, nro, imagen: path, texto: '', texto_norm: '', leida: false }, { onConflict: 'edicion,nro' });
           if (ins.error) throw ins.error;
           if (old.data && old.data.imagen && old.data.imagen !== path) await sb.storage.from(BUCKET).remove([old.data.imagen]);
-          maxNro = Math.max(maxNro, nro);
-        } catch (err) { failed.push(g); console.error('página', g, err); }
-        finally { if (cv) { cv.width = cv.height = 0; } }
+          // 2) leerla con IA
+          const r = await leerConIA(cv, ed.id, nro);
+          filasTot += r.n; if (r.usage) { tokens.in += r.usage.input_tokens || 0; tokens.out += r.usage.output_tokens || 0; }
+          if (r.truncada) failed.push(g + ' (cortada)');
+        } catch (err) {
+          failed.push(g); console.error('página', g, err);
+          if (/ANTHROPIC_API_KEY|administrador|credit|x-api-key|authentication/i.test(err.message || '')) throw err;
+        } finally { if (cv) cv.width = cv.height = 0; }
         done++;
-        if (done % 5 === 0 || done === todo) {
-          const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', ed.id);
-          await sb.from('infoauto_ediciones').update({ paginas: count || maxNro }).eq('id', ed.id);
-        }
+        const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', ed.id);
+        await sb.from('infoauto_ediciones').update({ paginas: count || 0 }).eq('id', ed.id);
       }
       if (item.doc) { item.doc.destroy(); item.doc = null; }
     }
-    const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', ed.id);
-    await sb.from('infoauto_ediciones').update({ paginas: count || 0 }).eq('id', ed.id);
-    setProg(done, todo, (stoppedAt ? `Detenido: faltan leer desde la página ${stoppedAt}. Para seguir, volvé a elegir el mismo archivo, la edición "${ed.nombre}" y poné "Empezar desde la página" ${stoppedAt}. ` : 'Listo. ')
-      + `${done - failed.length} página(s) leídas` + (failed.length ? `. Con error: ${failed.slice(0, 20).join(', ')}${failed.length > 20 ? '…' : ''} (podés volver a subir esas páginas).` : '.'));
+    setProg(done, todo, (stoppedAt ? `Detenido: faltan desde la página ${stoppedAt}. Para seguir, volvé a elegir el mismo archivo, la edición "${ed.nombre}" y "Empezar desde la página" ${stoppedAt}. ` : 'Listo. ')
+      + `${done - failed.length} página(s) leídas, ${filasTot} filas de precios` + (failed.length ? `. Con problemas: ${failed.slice(0, 20).join(', ')} (abrilas y tocá "Releer con IA").` : '.') + costTxt());
     $('eFiles').value = ''; $('eNombre').value = ''; $('eDesde').value = 1;
     await loadEds();
   } catch (err) {
-    $('upMsg').innerHTML = `<span class="err">Error${cur ? ` en la página ${cur}` : ''}: ${esc(err.message || err)}.${cur ? ` Para seguir, volvé a elegir el archivo, la edición y "Empezar desde la página" ${cur}.` : ''}</span>`;
+    $('upMsg').innerHTML = `<span class="err">Error${cur ? ` en la página ${cur}` : ''}: ${esc(err.message || err)}${cur ? `. Para seguir después, elegí el mismo archivo, la edición y "Empezar desde la página" ${cur}.` : ''}</span>`;
     await loadEds();
   } finally {
-    if (worker) await worker.terminate();
     await keepAwake(false);
     $('upBtn').disabled = false; $('stopBtn').classList.add('hidden');
   }
 }
-window.addEventListener('beforeunload', e => { if ($('upBtn') && $('upBtn').disabled) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (($('upBtn') && $('upBtn').disabled) || edBusy) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- ediciones ---------- */
-function renderEds() {
-  $('edList').innerHTML = eds.length ? `<table><tr><th>Edición</th><th>Fecha</th><th>Páginas</th><th></th></tr>${eds.map(e => `
-    <tr><td>${esc(e.nombre)}</td><td>${e.fecha ? e.fecha.split('-').reverse().join('/') : '—'}</td><td>${e.paginas}</td>
-    <td style="text-align:right;white-space:nowrap"><button class="btn ghost small" onclick="renameEd('${e.id}')">Renombrar</button>
-    <button class="btn danger small" onclick="delEd('${e.id}')">Borrar</button></td></tr>`).join('')}</table>` : 'Todavía no hay ediciones.';
+let edBusy = false;
+async function renderEds() {
+  if (!eds.length) { $('edList').textContent = 'Todavía no hay ediciones.'; return; }
+  const pend = {};
+  for (const e of eds) { const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', e.id).eq('leida', false); pend[e.id] = count || 0; }
+  $('edList').innerHTML = `<table><tr><th>Edición</th><th>Fecha</th><th>Páginas</th><th></th></tr>${eds.map(e => `
+    <tr><td>${esc(e.nombre)}</td><td>${e.fecha ? e.fecha.split('-').reverse().join('/') : '—'}</td>
+    <td>${e.paginas}${pend[e.id] ? `<br><span class="err" style="font-size:12px">${pend[e.id]} sin leer</span>` : ''}</td>
+    <td style="text-align:right;white-space:nowrap">${pend[e.id] ? `<button class="btn small" onclick="leerPendientes('${e.id}')">Leer con IA</button> ` : ''}<button class="btn ghost small" onclick="renameEd('${e.id}')">Renombrar</button>
+    <button class="btn danger small" onclick="delEd('${e.id}')">Borrar</button></td></tr>`).join('')}</table>`;
+}
+async function leerPendientes(id) {
+  if (edBusy) return; edBusy = true;
+  const { data: pages } = await sb.from('infoauto_paginas').select('*').eq('edicion', id).eq('leida', false).order('nro');
+  $('edBox').classList.remove('hidden'); tokens = { in: 0, out: 0 }; carry = {};
+  let done = 0, filas = 0, failed = [];
+  await keepAwake(true);
+  for (const p of pages || []) {
+    setProg(done, pages.length, `Leyendo página ${p.nro} (${done + 1} de ${pages.length})…${costTxt()}`, 'edBar', 'edMsg');
+    try { const cv = await imgFromStorage(p.imagen); const r = await leerConIA(cv, id, p.nro); cv.width = cv.height = 0; filas += r.n; if (r.usage) { tokens.in += r.usage.input_tokens || 0; tokens.out += r.usage.output_tokens || 0; } }
+    catch (e) { failed.push(p.nro); $('edMsg').textContent = 'Error: ' + (e.message || e); if (/ANTHROPIC_API_KEY|administrador|credit|x-api-key|authentication/i.test(e.message || '')) break; }
+    done++;
+  }
+  await keepAwake(false); edBusy = false;
+  setProg(done, (pages || []).length, `Listo: ${filas} filas de precios.` + (failed.length ? ` Con error: páginas ${failed.join(', ')}.` : '') + costTxt(), 'edBar', 'edMsg');
+  renderEds();
 }
 async function renameEd(id) {
   const e = eds.find(x => x.id === id); const n = prompt('Nuevo nombre:', e.nombre); if (!n) return;
@@ -487,9 +532,11 @@ async function renameEd(id) {
 async function delEd(id) {
   const e = eds.find(x => x.id === id);
   if (!confirm(`¿Borrar "${e.nombre}" y sus ${e.paginas} páginas? No se puede deshacer.`)) return;
-  const { data: pages } = await sb.from('infoauto_paginas').select('imagen').eq('edicion', id);
-  const paths = (pages || []).map(p => p.imagen).filter(Boolean);
-  for (let i = 0; i < paths.length; i += 100) await sb.storage.from(BUCKET).remove(paths.slice(i, i + 100));
+  for (let k = 0; k < 50; k++) {
+    const { data } = await sb.storage.from(BUCKET).list(id, { limit: 100 });
+    if (!data || !data.length) break;
+    await sb.storage.from(BUCKET).remove(data.map(o => `${id}/${o.name}`));
+  }
   await sb.from('infoauto_ediciones').delete().eq('id', id);
   await loadEds(); renderEds();
 }
