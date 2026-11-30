@@ -116,7 +116,7 @@
   <section id="t-subir" class="hidden">
     <div class="card">
       <h3>Subir una edición escaneada</h3>
-      <div class="tip">Subí el PDF o las fotos de la guía. La app lee el texto de cada página para que después se pueda buscar. Tarda unos segundos por página: dejá esta pantalla abierta hasta que termine. En la PC es más rápido que en el celular.</div>
+      <div class="tip">Subí el PDF o las fotos de la guía. La app lee el texto de cada página para que después se pueda buscar. Tarda unos segundos por página: dejá esta pantalla abierta hasta que termine (no cambies de pestaña ni bloquees el celular). Para guías grandes usá la PC: es más rápido y lee mejor.</div>
       <div class="row" style="margin-top:12px">
         <label>Nombre de la edición<input id="eNombre" placeholder="Ej: InfoAuto Diciembre 2026"></label>
         <label style="flex:0 1 180px">Fecha<input id="eFecha" type="date"></label>
@@ -126,7 +126,9 @@
       </div>
       <div class="row" style="margin-top:10px">
         <label>Archivos (PDF o fotos)<input id="eFiles" type="file" accept="application/pdf,image/*" multiple></label>
+        <label style="flex:0 1 180px">Empezar desde la página<input id="eDesde" type="number" min="1" value="1" inputmode="numeric"></label>
       </div>
+      <p class="muted" style="margin:6px 0 0">Si se cortó a mitad de camino: elegí el mismo archivo, la misma edición y la página donde quedó. Las páginas ya leídas no se pierden.</p>
       <div class="row" style="margin-top:12px">
         <button class="btn" id="upBtn" onclick="subir()">Subir y leer páginas</button>
         <button class="btn ghost hidden" id="stopBtn" onclick="stopUpload = true">Detener</button>
@@ -356,41 +358,56 @@ async function imageToCanvas(file) {
   const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
   cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); return cv;
 }
-async function* pagesOf(files) {
+const BIG = (navigator.deviceMemory || 8) >= 6 && !/Android|iPhone|iPad/i.test(navigator.userAgent);
+async function openFiles(files) {
+  const list = [];
   for (const f of files) {
     if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
-      const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const vp1 = page.getViewport({ scale: 1 }); const scale = Math.min(3, 2400 / Math.max(vp1.width, vp1.height));
-        const vp = page.getViewport({ scale });
-        const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-        const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        yield { cv, label: `${f.name} pág. ${i}/${pdf.numPages}`, total: pdf.numPages };
-      }
-    } else yield { cv: await imageToCanvas(f), label: f.name, total: 1 };
+      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+      list.push({ f, doc, n: doc.numPages });
+    } else list.push({ f, doc: null, n: 1 });
   }
+  return list;
 }
-async function countPages(files) {
-  let n = 0;
-  for (const f of files) {
-    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; n += pdf.numPages; }
-    else n++;
-  }
-  return n;
+async function renderPdfPage(doc, i) {
+  const page = await doc.getPage(i);
+  const vp1 = page.getViewport({ scale: 1 });
+  const target = BIG ? 3000 : 2000; // más resolución = mejor lectura, pero más memoria
+  const scale = Math.min(4, target / Math.max(vp1.width, vp1.height));
+  const vp = page.getViewport({ scale });
+  const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  page.cleanup();
+  return cv;
+}
+function shrinkForStorage(cv) {
+  const max = 2000, s = Math.min(1, max / Math.max(cv.width, cv.height));
+  if (s === 1) return cv;
+  const c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * s); c2.height = Math.round(cv.height * s);
+  c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); return c2;
+}
+let wakeLock = null;
+async function keepAwake(on) {
+  try { if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
 }
 async function subir() {
   const files = [...$('eFiles').files];
   const existing = $('eExist').value, nombre = $('eNombre').value.trim();
+  const desde = Math.max(1, parseInt($('eDesde').value, 10) || 1);
   if (!files.length) { alert('Elegí el PDF o las fotos de la guía.'); return; }
   if (!existing && !nombre) { alert('Poné un nombre para la edición (por ejemplo "InfoAuto Diciembre 2026").'); return; }
   $('upBtn').disabled = true; $('stopBtn').classList.remove('hidden'); $('upBox').classList.remove('hidden'); stopUpload = false;
-  let worker;
+  let worker, failed = [], done = 0, cur = 0;
+  await keepAwake(true);
   try {
     setProg(0, 1, 'Preparando el lector de texto (la primera vez tarda un poco)…');
     await libs();
-    const total = await countPages(files);
+    setProg(0, 1, 'Abriendo el archivo…');
+    const list = await openFiles(files);
+    const total = list.reduce((a, x) => a + x.n, 0);
+    const todo = Math.max(0, total - desde + 1);
+    if (!todo) throw new Error(`El archivo tiene ${total} página(s); no hay nada desde la página ${desde}.`);
     worker = await Tesseract.createWorker('spa');
     await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
     let ed;
@@ -399,34 +416,61 @@ async function subir() {
       const { data, error } = await sb.from('infoauto_ediciones').insert({ nombre, fecha: $('eFecha').value || null }).select().single();
       if (error) throw error; ed = data;
     }
-    const { data: last } = await sb.from('infoauto_paginas').select('nro').eq('edicion', ed.id).order('nro', { ascending: false }).limit(1);
-    let nro = last && last.length ? last[0].nro : 0, done = 0, fails = 0;
-    for await (const pg of pagesOf(files)) {
-      if (stopUpload) break;
-      nro++; setProg(done, total, `Leyendo ${pg.label} (${done + 1} de ${total})…`);
-      try {
-        const { data: { text } } = await worker.recognize(pg.cv);
-        const blob = await new Promise(r => pg.cv.toBlob(r, 'image/jpeg', .82));
-        const path = `${ed.id}/${String(nro).padStart(4, '0')}-${Date.now()}.jpg`;
-        const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
-        if (up.error) throw up.error;
-        const clean = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-        const ins = await sb.from('infoauto_paginas').insert({ edicion: ed.id, nro, imagen: path, texto: clean, texto_norm: norm(clean) });
-        if (ins.error) throw ins.error;
-      } catch (err) { fails++; console.error(err); }
-      done++;
-      await sb.from('infoauto_ediciones').update({ paginas: nro }).eq('id', ed.id);
+    // Edición existente empezando en 1 = agregar al final. Empezando en otra página = retomar el mismo archivo.
+    let offset = 0;
+    if (existing && desde === 1) {
+      const { data: last } = await sb.from('infoauto_paginas').select('nro').eq('edicion', ed.id).order('nro', { ascending: false }).limit(1);
+      offset = last && last.length ? last[0].nro : 0;
     }
-    setProg(done, total, (stopUpload ? 'Detenido. ' : 'Listo. ') + `${done - fails} página(s) cargadas en "${ed.nombre}"` + (fails ? `, ${fails} con error.` : '.'));
-    $('eFiles').value = ''; $('eNombre').value = '';
+    let g = 0, maxNro = 0;
+    outer: for (const item of list) {
+      for (let i = 1; i <= item.n; i++) {
+        g++; if (g < desde) continue;
+        if (stopUpload) break outer;
+        cur = g; const nro = offset + g;
+        setProg(done, todo, `Leyendo página ${g} de ${total}…` + (failed.length ? ` (${failed.length} con error)` : ''));
+        let cv = null;
+        try {
+          cv = item.doc ? await renderPdfPage(item.doc, i) : await imageToCanvas(item.f);
+          const { data: { text } } = await worker.recognize(cv);
+          const small = shrinkForStorage(cv);
+          const blob = await new Promise(r => small.toBlob(r, 'image/jpeg', .82));
+          if (small !== cv) { small.width = small.height = 0; }
+          const path = `${ed.id}/${String(nro).padStart(4, '0')}-${Date.now()}.jpg`;
+          const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+          if (up.error) throw up.error;
+          const clean = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+          const old = await sb.from('infoauto_paginas').select('imagen').eq('edicion', ed.id).eq('nro', nro).maybeSingle();
+          const ins = await sb.from('infoauto_paginas').upsert({ edicion: ed.id, nro, imagen: path, texto: clean, texto_norm: norm(clean) }, { onConflict: 'edicion,nro' });
+          if (ins.error) throw ins.error;
+          if (old.data && old.data.imagen && old.data.imagen !== path) await sb.storage.from(BUCKET).remove([old.data.imagen]);
+          maxNro = Math.max(maxNro, nro);
+        } catch (err) { failed.push(g); console.error('página', g, err); }
+        finally { if (cv) { cv.width = cv.height = 0; } }
+        done++;
+        if (done % 5 === 0 || done === todo) {
+          const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', ed.id);
+          await sb.from('infoauto_ediciones').update({ paginas: count || maxNro }).eq('id', ed.id);
+        }
+      }
+      if (item.doc) { item.doc.destroy(); item.doc = null; }
+    }
+    const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', ed.id);
+    await sb.from('infoauto_ediciones').update({ paginas: count || 0 }).eq('id', ed.id);
+    setProg(done, todo, (stopUpload ? `Detenido en la página ${cur}. Para seguir, volvé a elegir el mismo archivo, la edición "${ed.nombre}" y poné "Empezar desde la página" ${cur}. ` : 'Listo. ')
+      + `${done - failed.length} página(s) leídas` + (failed.length ? `. Con error: ${failed.slice(0, 20).join(', ')}${failed.length > 20 ? '…' : ''} (podés volver a subir esas páginas).` : '.'));
+    $('eFiles').value = ''; $('eNombre').value = ''; $('eDesde').value = 1;
     await loadEds();
   } catch (err) {
-    $('upMsg').innerHTML = `<span class="err">Error: ${esc(err.message || err)}</span>`;
+    $('upMsg').innerHTML = `<span class="err">Error${cur ? ` en la página ${cur}` : ''}: ${esc(err.message || err)}.${cur ? ` Para seguir, volvé a elegir el archivo, la edición y "Empezar desde la página" ${cur}.` : ''}</span>`;
+    await loadEds();
   } finally {
     if (worker) await worker.terminate();
+    await keepAwake(false);
     $('upBtn').disabled = false; $('stopBtn').classList.add('hidden');
   }
 }
+window.addEventListener('beforeunload', e => { if ($('upBtn') && $('upBtn').disabled) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- ediciones ---------- */
 function renderEds() {
