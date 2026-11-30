@@ -426,8 +426,9 @@ async function subir() {
     outer: for (const item of list) {
       for (let i = 1; i <= item.n; i++) {
         g++; if (g < desde) continue;
+        cur = g;
         if (stopUpload) break outer;
-        cur = g; const nro = offset + g;
+        const nro = offset + g;
         setProg(done, todo, `Leyendo página ${g} de ${total}…` + (failed.length ? ` (${failed.length} con error)` : ''));
         let cv = null;
         try {
@@ -457,7 +458,7 @@ async function subir() {
     }
     const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', ed.id);
     await sb.from('infoauto_ediciones').update({ paginas: count || 0 }).eq('id', ed.id);
-    setProg(done, todo, (stopUpload ? `Detenido en la página ${cur}. Para seguir, volvé a elegir el mismo archivo, la edición "${ed.nombre}" y poné "Empezar desde la página" ${cur}. ` : 'Listo. ')
+    setProg(done, todo, (stopUpload && cur ? `Detenido: faltan leer desde la página ${cur}. Para seguir, volvé a elegir el mismo archivo, la edición "${ed.nombre}" y poné "Empezar desde la página" ${cur}. ` : 'Listo. ')
       + `${done - failed.length} página(s) leídas` + (failed.length ? `. Con error: ${failed.slice(0, 20).join(', ')}${failed.length > 20 ? '…' : ''} (podés volver a subir esas páginas).` : '.'));
     $('eFiles').value = ''; $('eNombre').value = ''; $('eDesde').value = 1;
     await loadEds();
