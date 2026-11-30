@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Guía de precios · Stock Colegas</title>
+<meta name="theme-color" content="#1e3a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Guía precios">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f3f4f6; color: #111827; }
+  header { background: #1e3a8a; color: #fff; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; white-space: nowrap; }
+  header a { color: #bfdbfe; font-size: 13px; text-decoration: none; }
+  nav.tabs { display: flex; gap: 6px; }
+  nav.tabs button { background: transparent; border: 1px solid #93c5fd; color: #fff; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  nav.tabs button.active { background: #fff; color: #1e3a8a; }
+  main { padding: 14px 16px 40px; max-width: 1100px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 14px; }
+  .card h3 { margin: 0 0 12px; }
+  label { font-size: 12px; color: #4b5563; display: flex; flex-direction: column; gap: 4px; }
+  input, select, textarea { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; width: 100%; }
+  .btn { font: inherit; font-size: 15px; border: none; border-radius: 8px; padding: 10px 16px; cursor: pointer; background: #1e3a8a; color: #fff; white-space: nowrap; }
+  .btn.ghost { background: #eef2ff; color: #1e3a8a; }
+  .btn.danger { background: #fee2e2; color: #b91c1c; }
+  .btn.small { padding: 6px 10px; font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .row > label { flex: 1 1 180px; }
+  .search { display: grid; grid-template-columns: 1fr 120px 220px auto; gap: 10px; align-items: end; }
+  @media (max-width: 760px) { .search { grid-template-columns: 1fr 1fr; } .search .q { grid-column: 1 / -1; } .search .btn { grid-column: 1 / -1; } }
+  .muted { color: #6b7280; font-size: 13px; }
+  .err { color: #b91c1c; font-size: 14px; }
+  .hidden { display: none !important; }
+  .res { border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 12px; overflow: hidden; background: #fff; }
+  .res .hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: #f9fafb; border-bottom: 1px solid #e5e7eb; flex-wrap: wrap; }
+  .res .hd b { font-size: 14px; }
+  .lines { overflow-x: auto; padding: 6px 0; }
+  .ln { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; white-space: pre; padding: 3px 12px; line-height: 1.45; }
+  .ln.head { color: #1e3a8a; background: #eff6ff; font-weight: 600; }
+  .ln.near { color: #6b7280; }
+  .hit { padding: 8px 12px; border-top: 1px solid #f3f4f6; }
+  .hit:first-child { border-top: none; }
+  .hit .nm { font-weight: 600; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { border: 1px solid #e5e7eb; border-radius: 8px; padding: 4px 8px; font-size: 13px; background: #fff; }
+  .chip span { color: #6b7280; margin-right: 4px; }
+  .chip.on { background: #dcfce7; border-color: #86efac; font-weight: 700; }
+  details.raw summary { cursor: pointer; color: #6b7280; font-size: 12px; padding: 4px 12px 8px; }
+  mark { background: #fde68a; color: inherit; padding: 0 1px; border-radius: 2px; }
+  mark.yr { background: #bbf7d0; }
+  .empty { text-align: center; color: #6b7280; padding: 30px 10px; }
+  .prog { height: 10px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+  .prog div { height: 100%; width: 0; background: #1e3a8a; transition: width .2s; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+  .viewer { position: fixed; inset: 0; background: rgba(17,24,39,.92); z-index: 50; display: flex; flex-direction: column; }
+  .viewer .bar { display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; color: #fff; flex-wrap: wrap; }
+  .viewer .bar .t { flex: 1; font-size: 14px; }
+  .viewer .scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .viewer img { display: block; margin: 0 auto; background: #fff; }
+  .viewer textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; height: 60vh; white-space: pre; }
+  .login { max-width: 380px; margin: 60px auto; }
+  .login form { display: grid; gap: 12px; }
+  .tip { background: #eff6ff; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #1e3a8a; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div id="login" class="login card hidden">
+  <h3>📘 Guía de precios</h3>
+  <p class="muted">Entrá con tu usuario y clave de Stock Colegas.</p>
+  <form onsubmit="doLogin(event)">
+    <label>Usuario<input id="lUser" autocomplete="username" required></label>
+    <label>Clave<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="btn" id="lBtn">Entrar</button>
+    <p class="err" id="lErr"></p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <div>
+    <h1>📘 Guía de precios</h1>
+    <a href="../">← Volver a Stock Colegas</a>
+  </div>
+  <nav class="tabs">
+    <button data-tab="buscar" class="active">🔎 Buscar</button>
+    <button data-tab="subir" class="adminOnly">⬆️ Subir</button>
+    <button data-tab="ediciones" class="adminOnly">📚 Ediciones</button>
+  </nav>
+</header>
+
+<main>
+  <!-- BUSCAR -->
+  <section id="t-buscar">
+    <div class="card">
+      <form class="search" onsubmit="buscar(event)">
+        <label class="q">Marca, modelo o versión<input id="q" placeholder="Ej: amarok comfortline" autocomplete="off" enterkeyhint="search"></label>
+        <label>Año<input id="anio" inputmode="numeric" placeholder="Ej: 2020" maxlength="4"></label>
+        <label>Edición<select id="ed"></select></label>
+        <button class="btn">Buscar</button>
+      </form>
+      <p class="muted" id="sInfo" style="margin:10px 0 0"></p>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <!-- SUBIR -->
+  <section id="t-subir" class="hidden">
+    <div class="card">
+      <h3>Subir una edición escaneada</h3>
+      <div class="tip">Subí el PDF o las fotos de la guía. La app lee el texto de cada página para que después se pueda buscar. Tarda unos segundos por página: dejá esta pantalla abierta hasta que termine. En la PC es más rápido que en el celular.</div>
+      <div class="row" style="margin-top:12px">
+        <label>Nombre de la edición<input id="eNombre" placeholder="Ej: InfoAuto Diciembre 2026"></label>
+        <label style="flex:0 1 180px">Fecha<input id="eFecha" type="date"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>Agregar a una edición existente (opcional)<select id="eExist"><option value="">— Edición nueva —</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>Archivos (PDF o fotos)<input id="eFiles" type="file" accept="application/pdf,image/*" multiple></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="upBtn" onclick="subir()">Subir y leer páginas</button>
+        <button class="btn ghost hidden" id="stopBtn" onclick="stopUpload = true">Detener</button>
+      </div>
+      <div id="upBox" class="hidden">
+        <div class="prog"><div id="upBar"></div></div>
+        <p class="muted" id="upMsg"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDICIONES -->
+  <section id="t-ediciones" class="hidden">
+    <div class="card">
+      <h3>Ediciones cargadas</h3>
+      <div id="edList" class="muted">Cargando…</div>
+    </div>
+  </section>
+</main>
+</div>
+
+<!-- VISOR DE PÁGINA -->
+<div id="viewer" class="viewer hidden">
+  <div class="bar">
+    <span class="t" id="vTitle"></span>
+    <button class="btn ghost small" onclick="zoom(-1)">−</button>
+    <button class="btn ghost small" onclick="zoom(1)">+</button>
+    <button class="btn ghost small" onclick="pageStep(-1)">‹ Ant.</button>
+    <button class="btn ghost small" onclick="pageStep(1)">Sig. ›</button>
+    <button class="btn ghost small adminOnly" id="vEditBtn" onclick="toggleEdit()">Corregir texto</button>
+    <button class="btn small" onclick="closeViewer()">✕</button>
+  </div>
+  <div class="scroll" id="vScroll"><img id="vImg" alt="Página escaneada"></div>
+  <div id="vEdit" class="hidden" style="padding:10px 12px;background:#fff">
+    <p class="muted" style="margin:0 0 6px">Texto leído de esta página. Corregí lo que esté mal leído (por ejemplo un modelo o un precio) y guardá: la búsqueda usa este texto.</p>
+    <textarea id="vText"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="saveText()">Guardar texto</button><span class="muted" id="vSaved"></span></div>
+  </div>
+</div>
+
+<script src="../config.js?v=5"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const C = window.CONFIG || {};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const BUCKET = 'infoauto';
+let sb, me, eds = [], stopUpload = false;
+
+function toEmail(u) { u = String(u).trim().toLowerCase(); return u.includes('@') ? u : `${u.replace(/\s+/g, '')}@${C.domain || 'stockcolegas.app'}`; }
+const isAdmin = () => me && me.role === 'admin';
+
+/* ---------- inicio ---------- */
+async function boot() {
+  sb = window.supabase.createClient(C.url, C.anonKey);
+  const { data } = await sb.auth.getSession();
+  if (data.session) await enter(); else $('login').classList.remove('hidden');
+}
+async function doLogin(e) {
+  e.preventDefault(); $('lErr').textContent = ''; $('lBtn').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: toEmail($('lUser').value), password: $('lPass').value });
+  $('lBtn').disabled = false;
+  if (error) { $('lErr').textContent = /Invalid login/i.test(error.message) ? 'Usuario o clave incorrectos.' : error.message; return; }
+  await enter();
+}
+async function enter() {
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) { $('login').classList.remove('hidden'); return; }
+  const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  me = data;
+  if (!me || me.role === 'pendiente') { $('login').classList.remove('hidden'); $('lErr').textContent = 'Tu usuario todavía no está habilitado.'; return; }
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  document.querySelectorAll('.adminOnly').forEach(el => el.classList.toggle('hidden', !isAdmin()));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+  await loadEds();
+  $('q').focus();
+}
+function tab(t) {
+  ['buscar', 'subir', 'ediciones'].forEach(x => $('t-' + x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  if (t === 'ediciones') renderEds();
+}
+async function loadEds() {
+  const { data, error } = await sb.from('infoauto_ediciones').select('*').order('fecha', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
+  if (error) { $('sInfo').innerHTML = `<span class="err">${esc(error.message)}</span>`; return; }
+  eds = data || [];
+  const opts = eds.map(e => `<option value="${e.id}">${esc(e.nombre)} (${e.paginas} pág.)</option>`).join('');
+  $('ed').innerHTML = eds.length ? opts + (eds.length > 1 ? '<option value="*">Todas las ediciones</option>' : '') : '<option value="">Sin ediciones</option>';
+  $('eExist').innerHTML = '<option value="">— Edición nueva —</option>' + opts;
+  $('sInfo').textContent = eds.length ? '' : (isAdmin() ? 'Todavía no hay ninguna guía cargada. Subila desde la pestaña ⬆️ Subir.' : 'Todavía no hay ninguna guía cargada.');
+}
+
+/* ---------- búsqueda ---------- */
+const YEAR_HEAD = /\b(19[89]\d|20[0-4]\d)\b|\b[0o]\s?km\b/gi;
+function isHeader(line) { return (line.match(YEAR_HEAD) || []).length >= 3; }
+function hl(line, words, year) {
+  let out = esc(line);
+  const marks = [...words].sort((a, b) => b.length - a.length);
+  // resaltar sin importar tildes/mayúsculas: buscamos en la versión normalizada
+  const n = norm(line), spans = [];
+  for (const w of marks) { let i = 0; while ((i = n.indexOf(w, i)) !== -1) { spans.push([i, i + w.length, 'w']); i += w.length; } }
+  if (year) { const re = new RegExp(`\\b${year}\\b`, 'g'); let m; while ((m = re.exec(n))) spans.push([m.index, m.index + year.length, 'y']); }
+  if (!spans.length) return out;
+  spans.sort((a, b) => a[0] - b[0]);
+  let res = '', pos = 0;
+  for (const [s, e, k] of spans) { if (s < pos) continue; res += esc(line.slice(pos, s)) + `<mark${k === 'y' ? ' class="yr"' : ''}>` + esc(line.slice(s, e)) + '</mark>'; pos = e; }
+  return res + esc(line.slice(pos));
+}
+const PRICE = /\d{1,3}(?:\.\d{3})+/g;
+function headerCols(line) {
+  const cols = []; let m; const re = new RegExp(YEAR_HEAD.source, 'gi');
+  while ((m = re.exec(line))) cols.push({ label: /km/i.test(m[0]) ? '0 km' : m[0], c: m.index + m[0].length / 2 });
+  return cols;
+}
+function parseRow(line, cols) {
+  const prices = []; let m; const re = new RegExp(PRICE.source, 'g');
+  while ((m = re.exec(line))) prices.push({ v: m[0], c: m.index + m[0].length / 2, i: m.index });
+  if (!prices.length) return null;
+  const name = line.slice(0, prices[0].i).trim();
+  if (!name) return null;
+  let out;
+  if (cols && cols.length) {
+    // alinear cada precio con la columna de año más cercana; si la lectura corrió las posiciones, alinear por la derecha
+    const used = new Set(); out = prices.map(p => { let best = null, d = 1e9; cols.forEach((c, k) => { const dd = Math.abs(c.c - p.c); if (dd < d && !used.has(k)) { d = dd; best = k; } }); used.add(best); return { y: cols[best].label, v: p.v }; });
+    const ordered = out.map(o => cols.findIndex(c => c.label === o.y));
+    if (ordered.some((k, i) => i && k <= ordered[i - 1])) { const off = cols.length - prices.length; out = prices.map((p, i) => ({ y: (cols[off + i] || {}).label || '?', v: p.v })); }
+  } else out = prices.map(p => ({ y: '', v: p.v }));
+  return { name, out };
+}
+function hitHtml(line, words, year, cols) {
+  const r = parseRow(line, cols);
+  if (!r) return `<div class="ln">${hl(line, words, year)}</div>`;
+  return `<div class="hit"><div class="nm">${hl(r.name, words, '')}</div><div class="chips">${r.out.map(o => `<div class="chip${year && o.y === year ? ' on' : ''}">${o.y ? `<span>${esc(o.y)}</span>` : ''}${esc(o.v)}</div>`).join('')}</div></div>`;
+}
+let lastPages = [];
+async function buscar(e) {
+  e && e.preventDefault();
+  const words = norm($('q').value).split(/\s+/).filter(w => w.length >= 2);
+  const year = ($('anio').value.match(/\d{4}/) || [''])[0];
+  const box = $('results');
+  if (!words.length) { box.innerHTML = '<div class="card empty">Escribí una marca, modelo o versión.</div>'; return; }
+  if (!eds.length) { box.innerHTML = '<div class="card empty">No hay guías cargadas.</div>'; return; }
+  box.innerHTML = '<div class="card empty">Buscando…</div>';
+  let q = sb.from('infoauto_paginas').select('id,edicion,nro,imagen,texto').order('nro');
+  if ($('ed').value && $('ed').value !== '*') q = q.eq('edicion', $('ed').value);
+  // la página tiene que contener al menos la palabra más larga
+  const key = [...words].sort((a, b) => b.length - a.length)[0];
+  q = q.ilike('texto_norm', `%${key}%`).limit(200);
+  const { data, error } = await q;
+  if (error) { box.innerHTML = `<div class="card err">${esc(error.message)}</div>`; return; }
+  const results = [];
+  for (const p of data || []) {
+    const lines = p.texto.split('\n');
+    const ln = lines.map(norm);
+    const pageHas = words.filter(w => ln.some(l => l.includes(w))).length;
+    if (pageHas < Math.min(words.length, Math.max(1, words.length - 1))) continue; // casi todas las palabras en la página
+    const scored = ln.map((l, i) => ({ i, s: words.filter(w => l.includes(w)).length + (year && new RegExp(`\\b${year}\\b`).test(l) ? .5 : 0) }));
+    const best = Math.max(...scored.map(x => x.s));
+    if (best < 1) continue;
+    const hits = scored.filter(x => x.s >= Math.max(1, Math.floor(best))).map(x => x.i);
+    // encabezado de años más cercano arriba de la primera coincidencia
+    const top = scored.filter(x => x.s === best)[0].i; let head = -1; for (let i = top; i >= 0; i--) if (isHeader(lines[i])) { head = i; break; }
+    results.push({ p, lines, hits: hits.slice(0, 30), head, score: best * 100 + hits.length * -0.01 + pageHas });
+  }
+  results.sort((a, b) => b.score - a.score);
+  lastPages = results.map(r => r.p);
+  if (!results.length) { box.innerHTML = `<div class="card empty">No encontramos "${esc($('q').value)}". Probá con menos palabras o como figura en la guía (por ejemplo "AMAROK" en vez de "Amarok Comfortline 4x4").</div>`; return; }
+  const edName = id => (eds.find(x => x.id === id) || {}).nombre || '';
+  box.innerHTML = results.slice(0, 40).map((r, k) => `
+    <div class="res">
+      <div class="hd"><b>${esc(edName(r.p.edicion))} · Página ${r.p.nro}</b>
+        <button class="btn ghost small" onclick="openPage(${k})">Ver página</button></div>
+      <div>${r.hits.map(i => hitHtml(r.lines[i], words, year, r.head >= 0 ? headerCols(r.lines[r.head]) : null)).join('')}</div>
+      <details class="raw"><summary>Ver texto como figura en la guía</summary><div class="lines">
+        ${r.head >= 0 ? `<div class="ln head">${hl(r.lines[r.head], [], year)}</div>` : ''}
+        ${r.hits.map(i => `<div class="ln">${hl(r.lines[i], words, year)}</div>`).join('')}
+      </div></details>
+    </div>`).join('') + (results.length > 40 ? `<p class="muted">Mostrando 40 de ${results.length} páginas. Agregá más palabras para afinar.</p>` : '');
+  $('sInfo').textContent = `${results.length} página${results.length === 1 ? '' : 's'} con coincidencias.` + (year ? ' En verde, el año buscado.' : '');
+}
+
+/* ---------- visor ---------- */
+let vIdx = -1, vScale = 1, vPage = null;
+async function openPage(k) {
+  vIdx = k; vPage = lastPages[k]; vScale = 1;
+  const ed = eds.find(x => x.id === vPage.edicion) || {};
+  $('vTitle').textContent = `${ed.nombre || ''} · Página ${vPage.nro}`;
+  $('vImg').removeAttribute('src'); $('vImg').style.width = '100%';
+  $('viewer').classList.remove('hidden'); $('vEdit').classList.add('hidden'); $('vScroll').classList.remove('hidden');
+  $('vText').value = vPage.texto; $('vSaved').textContent = '';
+  if (vPage.imagen) { const { data } = await sb.storage.from(BUCKET).createSignedUrl(vPage.imagen, 3600); if (data) $('vImg').src = data.signedUrl; }
+}
+async function pageStep(d) {
+  if (!vPage) return;
+  const { data } = await sb.from('infoauto_paginas').select('id,edicion,nro,imagen,texto').eq('edicion', vPage.edicion).eq('nro', vPage.nro + d).maybeSingle();
+  if (!data) return;
+  lastPages.push(data); await openPage(lastPages.length - 1);
+}
+function zoom(d) { vScale = Math.min(4, Math.max(1, vScale + d * .5)); $('vImg').style.width = (vScale * 100) + '%'; }
+function closeViewer() { $('viewer').classList.add('hidden'); vPage = null; }
+function toggleEdit() { const on = $('vEdit').classList.toggle('hidden'); $('vScroll').classList.toggle('hidden', !on); }
+async function saveText() {
+  const t = $('vText').value;
+  const { error } = await sb.from('infoauto_paginas').update({ texto: t, texto_norm: norm(t) }).eq('id', vPage.id);
+  $('vSaved').textContent = error ? 'Error: ' + error.message : 'Guardado ✔';
+  if (!error) vPage.texto = t;
+}
+document.addEventListener('keydown', e => { if ($('viewer').classList.contains('hidden')) return; if (e.key === 'Escape') closeViewer(); });
+
+/* ---------- carga de librerías pesadas solo al subir ---------- */
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); }); }
+async function libs() {
+  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  if (!window.pdfjsLib) {
+    await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  }
+}
+
+/* ---------- subir ---------- */
+function setProg(done, total, msg) { $('upBar').style.width = (total ? Math.round(done / total * 100) : 0) + '%'; $('upMsg').textContent = msg; }
+async function imageToCanvas(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const max = 2600, s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
+  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); return cv;
+}
+async function* pagesOf(files) {
+  for (const f of files) {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp1 = page.getViewport({ scale: 1 }); const scale = Math.min(3, 2400 / Math.max(vp1.width, vp1.height));
+        const vp = page.getViewport({ scale });
+        const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        yield { cv, label: `${f.name} pág. ${i}/${pdf.numPages}`, total: pdf.numPages };
+      }
+    } else yield { cv: await imageToCanvas(f), label: f.name, total: 1 };
+  }
+}
+async function countPages(files) {
+  let n = 0;
+  for (const f of files) {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; n += pdf.numPages; }
+    else n++;
+  }
+  return n;
+}
+async function subir() {
+  const files = [...$('eFiles').files];
+  const existing = $('eExist').value, nombre = $('eNombre').value.trim();
+  if (!files.length) { alert('Elegí el PDF o las fotos de la guía.'); return; }
+  if (!existing && !nombre) { alert('Poné un nombre para la edición (por ejemplo "InfoAuto Diciembre 2026").'); return; }
+  $('upBtn').disabled = true; $('stopBtn').classList.remove('hidden'); $('upBox').classList.remove('hidden'); stopUpload = false;
+  let worker;
+  try {
+    setProg(0, 1, 'Preparando el lector de texto (la primera vez tarda un poco)…');
+    await libs();
+    const total = await countPages(files);
+    worker = await Tesseract.createWorker('spa');
+    await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+    let ed;
+    if (existing) ed = eds.find(x => x.id === existing);
+    else {
+      const { data, error } = await sb.from('infoauto_ediciones').insert({ nombre, fecha: $('eFecha').value || null }).select().single();
+      if (error) throw error; ed = data;
+    }
+    const { data: last } = await sb.from('infoauto_paginas').select('nro').eq('edicion', ed.id).order('nro', { ascending: false }).limit(1);
+    let nro = last && last.length ? last[0].nro : 0, done = 0, fails = 0;
+    for await (const pg of pagesOf(files)) {
+      if (stopUpload) break;
+      nro++; setProg(done, total, `Leyendo ${pg.label} (${done + 1} de ${total})…`);
+      try {
+        const { data: { text } } = await worker.recognize(pg.cv);
+        const blob = await new Promise(r => pg.cv.toBlob(r, 'image/jpeg', .82));
+        const path = `${ed.id}/${String(nro).padStart(4, '0')}-${Date.now()}.jpg`;
+        const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+        const clean = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+        const ins = await sb.from('infoauto_paginas').insert({ edicion: ed.id, nro, imagen: path, texto: clean, texto_norm: norm(clean) });
+        if (ins.error) throw ins.error;
+      } catch (err) { fails++; console.error(err); }
+      done++;
+      await sb.from('infoauto_ediciones').update({ paginas: nro }).eq('id', ed.id);
+    }
+    setProg(done, total, (stopUpload ? 'Detenido. ' : 'Listo. ') + `${done - fails} página(s) cargadas en "${ed.nombre}"` + (fails ? `, ${fails} con error.` : '.'));
+    $('eFiles').value = ''; $('eNombre').value = '';
+    await loadEds();
+  } catch (err) {
+    $('upMsg').innerHTML = `<span class="err">Error: ${esc(err.message || err)}</span>`;
+  } finally {
+    if (worker) await worker.terminate();
+    $('upBtn').disabled = false; $('stopBtn').classList.add('hidden');
+  }
+}
+
+/* ---------- ediciones ---------- */
+function renderEds() {
+  $('edList').innerHTML = eds.length ? `<table><tr><th>Edición</th><th>Fecha</th><th>Páginas</th><th></th></tr>${eds.map(e => `
+    <tr><td>${esc(e.nombre)}</td><td>${e.fecha ? e.fecha.split('-').reverse().join('/') : '—'}</td><td>${e.paginas}</td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn ghost small" onclick="renameEd('${e.id}')">Renombrar</button>
+    <button class="btn danger small" onclick="delEd('${e.id}')">Borrar</button></td></tr>`).join('')}</table>` : 'Todavía no hay ediciones.';
+}
+async function renameEd(id) {
+  const e = eds.find(x => x.id === id); const n = prompt('Nuevo nombre:', e.nombre); if (!n) return;
+  await sb.from('infoauto_ediciones').update({ nombre: n.trim() }).eq('id', id); await loadEds(); renderEds();
+}
+async function delEd(id) {
+  const e = eds.find(x => x.id === id);
+  if (!confirm(`¿Borrar "${e.nombre}" y sus ${e.paginas} páginas? No se puede deshacer.`)) return;
+  const { data: pages } = await sb.from('infoauto_paginas').select('imagen').eq('edicion', id);
+  const paths = (pages || []).map(p => p.imagen).filter(Boolean);
+  for (let i = 0; i < paths.length; i += 100) await sb.storage.from(BUCKET).remove(paths.slice(i, i + 100));
+  await sb.from('infoauto_ediciones').delete().eq('id', id);
+  await loadEds(); renderEds();
+}
+
+boot();
+</script>
+</body>
+</html>
