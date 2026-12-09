@@ -116,7 +116,7 @@
   <section id="t-subir" class="hidden">
     <div class="card">
       <h3>Subir una edición escaneada</h3>
-      <div class="tip">Subí el PDF o las fotos de la guía. Cada página se guarda y se lee con IA (Claude), que arma la tabla de marcas, modelos y precios por año. Tarda unos 20 a 40 segundos por página: dejá esta pantalla abierta hasta que termine. Mejor desde la PC.</div>
+      <div class="tip">Subí el PDF o las fotos de la guía. Cada página se guarda y se lee con IA (Claude), que arma la tabla de marcas, modelos y precios por año. Se leen varias páginas a la vez (cada una en dos partes), así que una guía entera tarda bastante menos que antes: dejá esta pantalla abierta hasta que termine. Mejor desde la PC.</div>
       <div class="row" style="margin-top:12px">
         <label>Nombre de la edición<input id="eNombre" placeholder="Ej: InfoAuto Diciembre 2026"></label>
         <label style="flex:0 1 180px">Fecha<input id="eFecha" type="date"></label>
@@ -131,7 +131,7 @@
       <p class="muted" style="margin:6px 0 0">Si se cortó a mitad de camino: elegí el mismo archivo, la misma edición y la página donde quedó. Lo ya leído no se pierde.</p>
       <div class="row" style="margin-top:12px">
         <button class="btn" id="upBtn" onclick="subir()">Subir y leer páginas</button>
-        <button class="btn ghost hidden" id="stopBtn" onclick="stopUpload = true">Detener al terminar esta página</button>
+        <button class="btn ghost hidden" id="stopBtn" onclick="stopUpload = true">Detener (termina las páginas en curso)</button>
       </div>
       <div id="upBox" class="hidden">
         <div class="prog"><div id="upBar"></div></div>
@@ -326,17 +326,61 @@ function canvasToB64(cv, max = 2000, q = .85) {
 }
 // marca de la última tabla de cada columna, para tablas que siguen en la página siguiente
 let carry = {};
-async function leerConIA(cv, edicion, nro) {
-  const image = canvasToB64(cv);
-  let res, tries = 0;
+const FATAL = /administrador|ANTHROPIC_API_KEY|credit|invalid x-api-key|authentication/i;
+const PARALELO = 3; // páginas que se leen con IA al mismo tiempo
+async function llamarIA(body) {
+  let tries = 0;
   while (true) {
-    const { data, error } = await sb.functions.invoke('infoauto-leer', { body: { image, media_type: 'image/jpeg' } });
-    if (!error && data && !data.error) { res = data; break; }
-    let msg = (data && data.error) || (error && error.message) || 'Error';
-    try { if (error && error.context) { const b = await error.context.json(); msg = b.error || msg; } } catch (e) {}
-    if (++tries >= 3 || /administrador|ANTHROPIC_API_KEY|credit|invalid x-api-key|authentication/i.test(msg)) throw new Error(msg);
-    await sleep(4000 * tries);
+    const { data, error } = await sb.functions.invoke('infoauto-leer', { body });
+    if (!error && data && !data.error) return data;
+    let msg = (data && data.error) || (error && error.message) || 'Error', b = data || {};
+    const status = error && error.context && error.context.status;
+    try { if (error && error.context && error.context.json) { b = await error.context.json(); msg = b.error || msg; } } catch (e) {}
+    if (FATAL.test(msg)) throw new Error(msg);
+    const ocupado = status === 429 || b.ocupado;            // límite de uso de la API: esperar más
+    const lento = b.timeout || status === 504 || status === 546 || !status; // se cortó por tiempo
+    if (++tries >= (ocupado ? 6 : lento ? 2 : 3)) throw new Error(lento ? 'La IA tardó demasiado con esta página.' : msg);
+    await sleep(ocupado ? 15000 * tries : 4000 * tries);
   }
+}
+// Pide la página en dos partes a la vez (columnas impares y pares): cada una tarda la mitad.
+async function pedirIA(image) {
+  const media_type = 'image/jpeg';
+  const a = llamarIA({ image, media_type, parte: 'impares' });
+  const b = llamarIA({ image, media_type, parte: 'pares' });
+  b.catch(() => {});
+  const ra = await a;
+  if (ra.formato !== 2) { b.then(() => {}, () => {}); return ra; } // función vieja: ya devolvió la página entera
+  const rb = await b;
+  const u = (k) => ((ra.usage || {})[k] || 0) + ((rb.usage || {})[k] || 0);
+  return { filas: [...(ra.filas || []), ...(rb.filas || [])].sort((x, y) => (x.col || 1) - (y.col || 1)),
+    truncada: ra.truncada || rb.truncada, usage: { input_tokens: u('input_tokens'), output_tokens: u('output_tokens') } };
+}
+// Lee varias páginas con IA al mismo tiempo, pero guarda los resultados en orden de página
+// (así la marca que sigue de una página a la siguiente queda bien).
+function colaIA() {
+  let activos = 0, cadena = Promise.resolve(), fatal = null;
+  const espera = [];
+  const lugar = () => activos < PARALELO ? (activos++, Promise.resolve()) : new Promise(r => espera.push(r));
+  const soltar = () => { const n = espera.shift(); if (n) n(); else activos--; };
+  return {
+    get fatal() { return fatal; },
+    async agregar(image, alTerminar) {
+      await lugar();
+      const p = pedirIA(image).finally(soltar); p.catch(() => {});
+      cadena = cadena.then(async () => {
+        let res = null, err = null;
+        try { res = await p; } catch (e) { err = e; if (FATAL.test(e.message || '')) fatal = e; }
+        try { await alTerminar(res, err); } catch (e) { console.error(e); }
+      });
+    },
+    fin: () => cadena,
+  };
+}
+async function leerConIA(cv, edicion, nro) {
+  return guardarFilas(await pedirIA(canvasToB64(cv)), edicion, nro);
+}
+async function guardarFilas(res, edicion, nro) {
   const filas = (res.filas || []).filter(f => f && f.modelo);
   const rows = filas.map(f => {
     const col = f.col || 1;
@@ -447,14 +491,17 @@ async function subir() {
       const prev = await sb.from('infoauto_precios').select('marca').eq('edicion', ed.id).eq('pagina', offset + desde - 1).order('created_at', { ascending: false }).limit(1);
       if (prev.data && prev.data[0] && prev.data[0].marca) carry[1] = prev.data[0].marca;
     }
-    let g = 0;
+    let g = 0, subidas = 0;
+    const cola = colaIA();
+    const prog = () => setProg(done, todo, `Subidas ${subidas} de ${todo} páginas · leídas con IA ${done} (${filasTot} filas hasta ahora${failed.length ? `, ${failed.length} con error` : ''}${costTxt()})`);
     outer: for (const item of list) {
       for (let i = 1; i <= item.n; i++) {
         g++; if (g < desde) continue;
         cur = g;
+        if (cola.fatal) throw cola.fatal;
         if (stopUpload) { stoppedAt = g; break outer; }
-        const nro = offset + g;
-        setProg(done, todo, `Página ${g} de ${total}: leyendo con IA…  (${filasTot} filas hasta ahora${failed.length ? `, ${failed.length} con error` : ''}${costTxt()})`);
+        const nro = offset + g, pag = g;
+        prog();
         let cv = null;
         try {
           cv = item.doc ? await renderPdfPage(item.doc, i) : await imageToCanvas(item.f);
@@ -469,20 +516,31 @@ async function subir() {
           const ins = await sb.from('infoauto_paginas').upsert({ edicion: ed.id, nro, imagen: path, texto: '', texto_norm: '', leida: false }, { onConflict: 'edicion,nro' });
           if (ins.error) throw ins.error;
           if (old.data && old.data.imagen && old.data.imagen !== path) await sb.storage.from(BUCKET).remove([old.data.imagen]);
-          // 2) leerla con IA
-          const r = await leerConIA(cv, ed.id, nro);
-          filasTot += r.n; if (r.usage) { tokens.in += r.usage.input_tokens || 0; tokens.out += r.usage.output_tokens || 0; }
-          if (r.truncada) failed.push(g + ' (cortada)');
+          const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', ed.id);
+          await sb.from('infoauto_ediciones').update({ paginas: count || 0 }).eq('id', ed.id);
+          subidas++;
+          // 2) leerla con IA (en paralelo con las páginas siguientes)
+          const image = canvasToB64(cv); cv.width = cv.height = 0; cv = null;
+          await cola.agregar(image, async (res, err) => {
+            try {
+              if (err) throw err;
+              const r = await guardarFilas(res, ed.id, nro);
+              filasTot += r.n; if (r.usage) { tokens.in += r.usage.input_tokens || 0; tokens.out += r.usage.output_tokens || 0; }
+              if (r.truncada) failed.push(pag + ' (cortada)');
+            } catch (e) { failed.push(pag); console.error('página', pag, e); }
+            done++; prog();
+          });
         } catch (err) {
-          failed.push(g); console.error('página', g, err);
-          if (/ANTHROPIC_API_KEY|administrador|credit|x-api-key|authentication/i.test(err.message || '')) throw err;
+          failed.push(g); done++; console.error('página', g, err);
+          if (FATAL.test(err.message || '')) throw err;
         } finally { if (cv) cv.width = cv.height = 0; }
-        done++;
-        const { count } = await sb.from('infoauto_paginas').select('id', { count: 'exact', head: true }).eq('edicion', ed.id);
-        await sb.from('infoauto_ediciones').update({ paginas: count || 0 }).eq('id', ed.id);
       }
       if (item.doc) { item.doc.destroy(); item.doc = null; }
     }
+    prog();
+    await cola.fin();
+    if (cola.fatal) throw cola.fatal;
+    failed.sort((a, b) => parseInt(a) - parseInt(b));
     setProg(done, todo, (stoppedAt ? `Detenido: faltan desde la página ${stoppedAt}. Para seguir, volvé a elegir el mismo archivo, la edición "${ed.nombre}" y "Empezar desde la página" ${stoppedAt}. ` : 'Listo. ')
       + `${done - failed.length} página(s) leídas, ${filasTot} filas de precios` + (failed.length ? `. Con problemas: ${failed.slice(0, 20).join(', ')} (abrilas y tocá "Releer con IA").` : '.') + costTxt());
     $('eFiles').value = ''; $('eNombre').value = ''; $('eDesde').value = 1;
@@ -515,14 +573,27 @@ async function leerPendientes(id) {
   $('edBox').classList.remove('hidden'); tokens = { in: 0, out: 0 }; carry = {};
   let done = 0, filas = 0, failed = [];
   await keepAwake(true);
+  const cola = colaIA();
+  const prog = () => setProg(done, pages.length, `Leyendo con IA: ${done} de ${pages.length} páginas listas…${costTxt()}`, 'edBar', 'edMsg');
+  prog();
   for (const p of pages || []) {
-    setProg(done, pages.length, `Leyendo página ${p.nro} (${done + 1} de ${pages.length})…${costTxt()}`, 'edBar', 'edMsg');
-    try { const cv = await imgFromStorage(p.imagen); const r = await leerConIA(cv, id, p.nro); cv.width = cv.height = 0; filas += r.n; if (r.usage) { tokens.in += r.usage.input_tokens || 0; tokens.out += r.usage.output_tokens || 0; } }
-    catch (e) { failed.push(p.nro); $('edMsg').textContent = 'Error: ' + (e.message || e); if (/ANTHROPIC_API_KEY|administrador|credit|x-api-key|authentication/i.test(e.message || '')) break; }
-    done++;
+    if (cola.fatal) break;
+    let image;
+    try { const cv = await imgFromStorage(p.imagen); image = canvasToB64(cv); cv.width = cv.height = 0; }
+    catch (e) { failed.push(p.nro); done++; prog(); continue; }
+    await cola.agregar(image, async (res, err) => {
+      try {
+        if (err) throw err;
+        const r = await guardarFilas(res, id, p.nro);
+        filas += r.n; if (r.usage) { tokens.in += r.usage.input_tokens || 0; tokens.out += r.usage.output_tokens || 0; }
+      } catch (e) { failed.push(p.nro); console.error('página', p.nro, e); }
+      done++; prog();
+    });
   }
+  await cola.fin();
+  failed.sort((a, b) => a - b);
   await keepAwake(false); edBusy = false;
-  setProg(done, (pages || []).length, `Listo: ${filas} filas de precios.` + (failed.length ? ` Con error: páginas ${failed.join(', ')}.` : '') + costTxt(), 'edBar', 'edMsg');
+  setProg(done, (pages || []).length, (cola.fatal ? `Error: ${cola.fatal.message || cola.fatal}. ` : 'Listo: ') + `${filas} filas de precios.` + (failed.length ? ` Con error: páginas ${failed.join(', ')}.` : '') + costTxt(), 'edBar', 'edMsg');
   renderEds();
 }
 async function renameEd(id) {
