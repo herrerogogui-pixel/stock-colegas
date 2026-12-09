@@ -10,7 +10,7 @@ create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.profiles (
   id          uuid primary key references auth.users on delete cascade,
   username    text unique,
-  role        text not null default 'pendiente' check (role in ('admin','colega','pendiente')),
+  role        text not null default 'pendiente' check (role in ('admin','colega','vendedor','pendiente')),
   agency      text,      -- nombre de la agencia
   contact     text,      -- nombre de contacto
   phone       text,      -- WhatsApp con código de país
@@ -50,6 +50,12 @@ $$;
 create or replace function public.is_member() returns boolean
 language sql security definer stable set search_path = public as $$
   select exists (select 1 from profiles where id = auth.uid() and role in ('admin','colega'));
+$$;
+
+-- admin, colega o vendedor (solo lectura) pueden VER el stock
+create or replace function public.can_view() returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and role in ('admin','colega','vendedor'));
 $$;
 
 -- Cada usuario nuevo recibe un perfil. El PRIMERO que se registra queda como admin;
@@ -134,7 +140,7 @@ grant execute on function public.admin_delete_user(uuid) to authenticated;
 -- ---------- ACCESO DE LA APP A LAS TABLAS ----------
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.cars to authenticated;
-grant execute on function public.is_admin(), public.is_member() to authenticated;
+grant execute on function public.is_admin(), public.is_member(), public.can_view() to authenticated;
 
 -- ---------- REGLAS DE ACCESO (RLS) ----------
 alter table public.profiles enable row level security;
@@ -152,7 +158,7 @@ drop policy if exists "admin agrega autos" on public.cars;
 drop policy if exists "admin borra autos"  on public.cars;
 drop policy if exists "editar autos"       on public.cars;
 create policy "ver autos" on public.cars
-  for select to authenticated using (public.is_member());
+  for select to authenticated using (public.can_view());
 create policy "admin agrega autos" on public.cars
   for insert to authenticated with check (public.is_admin());
 create policy "admin borra autos" on public.cars

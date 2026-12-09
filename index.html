@@ -146,6 +146,7 @@
   .pill.admin { background: #ede9fe; color: #5b21b6; }
   .pill.colega { background: #dbeafe; color: #1e40af; }
   .pill.pendiente { background: #fef3c7; color: #92400e; }
+  .pill.vendedor { background: #e0e7ff; color: #3730a3; }
 
   #toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 80; max-width: 90vw; text-align: center; }
 
@@ -221,7 +222,7 @@
     <button data-tab="import" class="adminOnly"><span class="ic">📥</span>Excel</button>
     <button data-tab="dealers" class="adminOnly"><span class="ic">👥</span>Colegas</button>
     <button data-tab="fin"><span class="ic">💳</span>Financ.</button>
-    <button onclick="location.href='infoauto/'"><span class="ic">📘</span>Guía</button>
+    <button class="noVendedor" onclick="location.href='infoauto/'"><span class="ic">📘</span>Guía</button>
     <button data-tab="account"><span class="ic">👤</span>Cuenta</button>
   </nav>
   <div class="who" id="who"></div>
@@ -235,7 +236,7 @@
       <div class="filters">
         <label>Buscar<input id="q" placeholder="Marca, modelo, colega..." oninput="render()"></label>
         <label>Marca<select id="fBrand" onchange="render()"><option value="">Todas</option></select></label>
-        <label>Colega<select id="fDealer" onchange="render()"><option value="">Todos</option></select></label>
+        <label class="noVendedor">Colega<select id="fDealer" onchange="render()"><option value="">Todos</option></select></label>
         <label>Estado<select id="fStatus" onchange="render()"><option value="">Todos</option><option>Disponible</option><option>Reservado</option></select></label>
         <label>Año desde<input type="number" id="fYear" inputmode="numeric" placeholder="2015" oninput="render()"></label>
         <label>Precio máx. USD<input type="number" id="fMax" inputmode="numeric" placeholder="Sin límite" oninput="render()"></label>
@@ -319,18 +320,19 @@
         <input type="hidden" name="id">
         <label class="newOnly">Usuario (para entrar)<input name="username" autocapitalize="none" placeholder="juanperez"></label>
         <label class="newOnly">Clave inicial (mín. 6)<input name="password" placeholder="mínimo 6 caracteres"></label>
-        <label>Agencia<input name="agency" required></label>
+        <label class="newOnly">Tipo de usuario<select name="newRole"><option value="colega">Colega (carga sus autos)</option><option value="vendedor">Vendedor satélite (solo lectura)</option></select></label>
+        <label>Agencia / nombre<input name="agency" required></label>
         <label>Contacto<input name="contact"></label>
         <label>WhatsApp (con código de país)<input name="phone" inputmode="tel" placeholder="5493515555555"></label>
         <label>Zona<input name="zone"></label>
-        <label class="editOnly hidden">Permiso<select name="role"><option value="colega">Colega</option><option value="admin">Administrador</option><option value="pendiente">Sin acceso</option></select></label>
+        <label class="editOnly hidden">Permiso<select name="role"><option value="colega">Colega</option><option value="vendedor">Vendedor (solo lectura)</option><option value="admin">Administrador</option><option value="pendiente">Sin acceso</option></select></label>
         <div class="row" style="grid-column: 1 / -1">
           <button class="btn primary" type="submit" id="dSubmit">Crear colega</button>
           <button class="btn ghost hidden" type="button" id="dCancel" onclick="cancelDealer()">Cancelar</button>
         </div>
         <div id="dErr" class="err" style="grid-column: 1 / -1"></div>
       </form>
-      <p class="muted">Pasale al colega el link de la app, su usuario y su clave. Cada colega ve todo el stock, pero solo puede cambiar el <b>precio</b> y las <b>fotos</b> de sus autos.</p>
+      <p class="muted">Pasale al colega el link de la app, su usuario y su clave. Cada colega ve todo el stock, pero solo puede cambiar el <b>precio</b> y las <b>fotos</b> de sus autos.<br>Un <b>vendedor satélite</b> solo ve el stock como lista de precios: no puede cambiar nada, no ve qué colega tiene cada auto ni sus teléfonos, y el flyer sale con sus propios datos.</p>
     </div>
     <div class="card" style="padding:0; overflow-x:auto">
       <table>
@@ -444,7 +446,9 @@ function show(id, on) { $(id).classList.toggle('hidden', !on); }
 let toastT;
 function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms); }
 function isAdmin() { return me && me.role === 'admin'; }
-function canEdit(c) { return isAdmin() || (me && c.owner === me.id); }
+function isVendedor() { return me && me.role === 'vendedor'; }
+function roleName(r) { return r === 'admin' ? 'Administrador' : r === 'colega' ? 'Colega' : r === 'vendedor' ? 'Vendedor (solo lectura)' : 'Sin acceso'; }
+function canEdit(c) { return isAdmin() || (me && me.role === 'colega' && c.owner === me.id); }
 function toEmail(u) { u = String(u).trim().toLowerCase(); return u.includes('@') ? u : `${u.replace(/\s+/g, '')}@${C.domain || 'stockcolegas.app'}`; }
 function errMsg(e) {
   const m = (e && (e.message || e.error_description || e.msg)) || String(e);
@@ -510,8 +514,9 @@ async function enter() {
   if (me.role === 'pendiente') { show('pending', true); return; }
   show('app', true);
   document.querySelectorAll('.adminOnly').forEach(el => el.classList.toggle('hidden', !isAdmin()));
-  document.querySelectorAll('.colegaOnly').forEach(el => el.classList.toggle('hidden', isAdmin()));
-  $('who').innerHTML = `${esc(me.agency || me.username)}<br>${isAdmin() ? 'Administrador' : 'Colega'}`;
+  document.querySelectorAll('.colegaOnly').forEach(el => el.classList.toggle('hidden', me.role !== 'colega'));
+  document.querySelectorAll('.noVendedor').forEach(el => el.classList.toggle('hidden', isVendedor()));
+  $('who').innerHTML = `${esc(me.agency || me.username)}<br>${roleName(me.role)}`;
   await reload();
 }
 
@@ -539,7 +544,7 @@ async function reload(manual) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me && me.role !== 'pendiente') reload(); });
 
-function members() { return profiles.filter(p => p.role !== 'pendiente'); }
+function members() { return profiles.filter(p => p.role === 'admin' || p.role === 'colega'); }
 
 function refreshSelects() {
   const brands = [...new Set(cars.map(c => c.brand))].sort((a, b) => a.localeCompare(b));
@@ -561,7 +566,7 @@ function showTab(t) {
   });
   if (t === 'dealers') renderDealers();
   if (t === 'fin') { renderFin(); if (isAdmin()) renderFinEditor(); }
-  if (t === 'account') $('accInfo').innerHTML = `Usuario: <b>${esc(me.username)}</b> · ${isAdmin() ? 'Administrador' : 'Colega'}${me.agency ? ' · ' + esc(me.agency) : ''}`;
+  if (t === 'account') $('accInfo').innerHTML = `Usuario: <b>${esc(me.username)}</b> · ${roleName(me.role)}${me.agency ? ' · ' + esc(me.agency) : ''}`;
   if (t === 'add' && !$('carForm').id.value) cancelEdit(false);
   window.scrollTo(0, 0);
 }
@@ -576,7 +581,7 @@ function filtered() {
   const brand = $('fBrand').value, dealer = $('fDealer').value, status = $('fStatus').value;
   const year = parseInt($('fYear').value) || 0;
   const max = parseFloat($('fMax').value) || Infinity;
-  const mine = !isAdmin() && $('fMine').checked;
+  const mine = me.role === 'colega' && $('fMine').checked;
   const list = cars.filter(c => {
     const text = norm(`${c.brand} ${c.model} ${c.version} ${c.color} ${c.notes} ${agencyName(c.owner)}`);
     return (!q || q.split(' ').every(w => text.includes(w)))
@@ -615,7 +620,7 @@ function render() {
         <div class="sub">${esc(c.year)}${kmTxt(c)}</div>
         <div class="price">${fmtMoney(c.price, c.currency)}</div>
         ${finLine(c)}
-        <div class="foot"><span>${esc(agencyName(c.owner))}</span><span>${ageTxt}</span></div>
+        <div class="foot"><span>${isVendedor() ? '' : esc(agencyName(c.owner))}</span><span>${ageTxt}</span></div>
         ${contact}
       </div>
     </div>`;
@@ -656,7 +661,7 @@ function waLink(c) {
   return { wa: `https://wa.me/${phone}?text=${msg}`, tel: `tel:+${phone}` };
 }
 function contactBtns(c) {
-  if (c.owner === me.id) return '';
+  if (c.owner === me.id || isVendedor()) return '';
   const l = waLink(c);
   if (!l) return `<div class="contact"><span class="muted">${isAdmin() ? 'Este colega no tiene WhatsApp cargado' : 'Sin WhatsApp cargado'}</span></div>`;
   return `<div class="contact" onclick="event.stopPropagation()">
@@ -697,12 +702,12 @@ function openCar(id) {
     ${finBox(c)}
 
     <div class="specs">
-      <div><span>Colega</span>${esc(p.agency || p.username || '—')}</div>
-      <div><span>Contacto</span>${esc(p.contact || '—')}</div>
+      ${isVendedor() ? '' : `<div><span>Colega</span>${esc(p.agency || p.username || '—')}</div>
+      <div><span>Contacto</span>${esc(p.contact || '—')}</div>`}
       <div><span>Color</span>${esc(c.color || '—')}</div>
       <div><span>Combustible</span>${esc(c.fuel || '—')}</div>
       <div><span>Transmisión</span>${esc(c.gearbox || '—')}</div>
-      <div><span>Zona</span>${esc(p.zone || '—')}</div>
+      ${isVendedor() ? '' : `<div><span>Zona</span>${esc(p.zone || '—')}</div>`}
     </div>
     ${c.notes ? `<p>📝 ${esc(c.notes)}</p>` : ''}
 
@@ -717,7 +722,7 @@ function openCar(id) {
     </div>` : ''}
 
     <div class="row" style="margin-top:12px">
-      ${phone && c.owner !== me.id ? `<a class="btn wa" target="_blank" href="https://wa.me/${phone}?text=${msg}">💬 WhatsApp al colega</a><a class="btn ghost" href="tel:+${phone}">📞 Llamar</a>` : ''}
+      ${phone && c.owner !== me.id && !isVendedor() ? `<a class="btn wa" target="_blank" href="https://wa.me/${phone}?text=${msg}">💬 WhatsApp al colega</a><a class="btn ghost" href="tel:+${phone}">📞 Llamar</a>` : ''}
       <button class="btn ghost" onclick="shareCar('${c.id}')">Compartir a cliente</button>
       <button class="btn ghost" onclick="openFlyer('${c.id}')">🖼 Flyer</button>
       ${isAdmin() ? `
@@ -759,7 +764,7 @@ async function removeCar(id) {
 }
 function shareCar(id) {
   const c = cars.find(x => x.id === id);
-  const v = prompt(`Precio para el cliente (${c.currency}). El colega lo pasa a ${fmtMoney(c.price, c.currency)}:`, c.price);
+  const v = prompt(`Precio para el cliente (${c.currency}). ${isVendedor() ? 'Precio de lista' : 'El colega lo pasa a'}: ${fmtMoney(c.price, c.currency)}:`, c.price);
   if (v === null) return;
   const p = parseFloat(String(v).replace(/\./g, '').replace(',', '.'));
   const text = [
@@ -852,7 +857,7 @@ function finShare(c) {
 function renderFin() {
   $('finInfo').textContent = `Tasas del ${fmtFinDate()}.`;
   const q = norm($('finQ').value);
-  const mine = !isAdmin() && $('finMine').checked;
+  const mine = me.role === 'colega' && $('finMine').checked;
   const rows = cars
     .filter(c => (!mine || c.owner === me.id) && (!q || norm(`${c.brand} ${c.model} ${c.version} ${agencyName(c.owner)}`).includes(q)))
     .map(c => ({ c, f: finCalc(c) }))
@@ -955,7 +960,7 @@ async function drawFlyer() {
   if (img) coverImg(ctx, img, 0, 0, W, photoH);
   else { ctx.fillStyle = '#f3f4f6'; ctx.fillRect(0, 0, W, photoH); ctx.fillStyle = soft; ctx.font = F(500, 34); ctx.textAlign = 'center'; ctx.fillText('Foto próximamente', W / 2, photoH / 2); ctx.textAlign = 'left'; }
   const P = 72, maxW = W - 2 * P;
-  const owner = prof(c.owner) || {};
+  const owner = isVendedor() ? me : (prof(c.owner) || {});
   let y = photoH + (story ? 90 : 64);
   // agencia
   ctx.fillStyle = soft; ctx.font = F(600, 22);
@@ -1132,7 +1137,7 @@ function renderDealers() {
       <td><b>${esc(p.agency || '—')}</b><br><span class="muted">${esc(p.contact || '')} ${p.zone ? '· ' + esc(p.zone) : ''}</span></td>
       <td>${esc(p.username)}</td>
       <td>${esc(p.phone || '')}</td>
-      <td><span class="pill ${esc(p.role)}">${p.role === 'admin' ? 'Admin' : p.role === 'colega' ? 'Colega' : 'Sin acceso'}</span></td>
+      <td><span class="pill ${esc(p.role)}">${p.role === 'admin' ? 'Admin' : p.role === 'colega' ? 'Colega' : p.role === 'vendedor' ? 'Vendedor' : 'Sin acceso'}</span></td>
       <td>${n}</td>
       <td><div class="row">
         <button class="btn ghost small" onclick="editDealer('${p.id}')">Editar</button>
@@ -1162,9 +1167,10 @@ async function saveDealer(e) {
       const { data, error } = await tmp.auth.signUp({ email: toEmail(username), password: f.password });
       if (error) throw error;
       if (!data.user || (data.user.identities && data.user.identities.length === 0)) throw new Error('Ese usuario ya existe');
-      const { error: e2 } = await sb.from('profiles').update({ ...info, role: 'colega' }).eq('id', data.user.id);
+      const newRole = f.newRole === 'vendedor' ? 'vendedor' : 'colega';
+      const { error: e2 } = await sb.from('profiles').update({ ...info, role: newRole }).eq('id', data.user.id);
       if (e2) throw e2;
-      alert(`Colega creado ✔\n\nPasale estos datos:\nLink: ${location.href.split('#')[0]}\nUsuario: ${username}\nClave: ${f.password}`);
+      alert(`${newRole === 'vendedor' ? 'Vendedor (solo lectura)' : 'Colega'} creado ✔\n\nPasale estos datos:\nLink: ${location.href.split('#')[0]}\nUsuario: ${username}\nClave: ${f.password}`);
     }
     cancelDealer();
     await reload();
@@ -1377,6 +1383,7 @@ function toCSV(rows) { return '﻿' + rows.map(r => r.map(v => `"${String(v ?? '
 function exportCSV() {
   const head = ['Marca', 'Modelo', 'Versión', 'Año', 'Km', 'Moneda', 'Precio', 'Colega', 'WhatsApp', 'Color', 'Combustible', 'Transmisión', 'Estado', 'Notas', 'Precio actualizado'];
   const rows = filtered().map(c => { const p = prof(c.owner) || {}; return [c.brand, c.model, c.version, c.year, c.km, c.currency, c.price, p.agency || p.username, p.phone, c.color, c.fuel, c.gearbox, c.status, c.notes, fmtDate(c.price_updated_at)]; });
+  if (isVendedor()) { head.splice(7, 2); rows.forEach(r => r.splice(7, 2)); }
   downloadBlob(toCSV([head, ...rows]), 'stock_colegas.csv', 'text/csv;charset=utf-8');
 }
 function downloadTemplate() {
