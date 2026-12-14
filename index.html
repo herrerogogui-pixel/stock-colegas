@@ -174,6 +174,27 @@
   }
   @media (max-width: 380px) { .cars { grid-template-columns: 1fr; } }
   @media (min-width: 800px) { body { padding-bottom: 20px; } }
+
+  /* pedidos a colegas */
+  .pedPick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; max-height: 320px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; background: #f9fafb; }
+  .pedPick label.inline { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; font-size: 14px; }
+  .pedPick label.off { opacity: .55; }
+  .pedPreview { background: #dcf8c6; border-radius: 10px; padding: 10px 12px; font-size: 14px; white-space: pre-wrap; max-width: 460px; }
+  .ped .txt { white-space: pre-wrap; font-size: 15px; margin: 6px 0 10px; }
+  .ped summary { cursor: pointer; list-style: none; }
+  .ped summary::-webkit-details-marker { display: none; }
+  .ped .sum { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .ped .counts { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 0; }
+  .envio { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 10px 0; border-top: 1px solid #e5e7eb; align-items: center; }
+  .envio .resp { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .envio .resp input { flex: 1 1 100%; padding: 8px 10px; font-size: 14px; }
+  .envio .resp .btn.sel.si { background: #059669; color: #fff; }
+  .envio .resp .btn.sel.no { background: #dc2626; color: #fff; }
+  .envio.done { background: linear-gradient(90deg, #ecfdf5, transparent 60%); }
+  .pill.si { background: #d1fae5; color: #065f46; }
+  .pill.no { background: #fee2e2; color: #991b1b; }
+  .pill.gris { background: #e5e7eb; color: #374151; }
+  @media (max-width: 799px) { nav.tabs button { padding: 4px 2px; font-size: 10.5px; } }
 </style>
 </head>
 <body>
@@ -220,6 +241,7 @@
     <button data-tab="add" class="adminOnly"><span class="ic">➕</span>Cargar</button>
     <button data-tab="import" class="adminOnly"><span class="ic">📥</span>Excel</button>
     <button data-tab="dealers" class="adminOnly"><span class="ic">👥</span>Colegas</button>
+    <button data-tab="pedidos" class="adminOnly"><span class="ic">📣</span>Pedidos</button>
     <button data-tab="fin"><span class="ic">💳</span>Financ.</button>
     <button onclick="location.href='infoauto/'"><span class="ic">📘</span>Guía</button>
     <button data-tab="account"><span class="ic">👤</span>Cuenta</button>
@@ -337,6 +359,33 @@
         <thead><tr><th>Agencia</th><th>Usuario</th><th>WhatsApp</th><th>Permiso</th><th>Autos</th><th></th></tr></thead>
         <tbody id="dealerBody"></tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- PEDIDOS A COLEGAS -->
+  <section id="sec-pedidos" class="hidden">
+    <div class="card hidden" id="pedSetup">
+      <h3>Falta un paso para usar Pedidos</h3>
+      <p>Hay que crear la tabla de la bitácora una sola vez: en Supabase entrá a <b>SQL Editor → New query</b>, pegá todo el archivo <b>4_pedidos.sql</b> y tocá <b>Run</b>. Después volvé acá y tocá Reintentar.</p>
+      <button class="btn primary" onclick="loadPedidos()">Reintentar</button>
+    </div>
+    <div id="pedMain">
+      <div class="card">
+        <h3>📣 Nuevo pedido a colegas</h3>
+        <div class="stack">
+          <label>¿Qué estás buscando?<textarea id="pedText" rows="3" placeholder="Busco Toyota Hilux SRV 4x4, 2020 en adelante, hasta 60.000 km, preferentemente blanca. ¿Tenés algo así o sabés de alguno?" oninput="pedPreview()"></textarea></label>
+          <label class="inline"><input type="checkbox" id="pedHola" checked onchange="pedPreview()"> Empezar con "Hola {nombre}!"</label>
+          <div id="pedPrev" class="hidden"><span class="muted">Así le llega a cada uno:</span><div class="pedPreview" id="pedPrevTxt"></div></div>
+          <div class="row" style="justify-content:space-between">
+            <b>Mandar a <span id="pedCount" class="muted"></span></b>
+            <span class="row"><button class="btn ghost small" onclick="pedPickAll(true)">Todos</button><button class="btn ghost small" onclick="pedPickAll(false)">Ninguno</button></span>
+          </div>
+          <div class="pedPick" id="pedPick"></div>
+          <button class="btn primary" onclick="createPedido()">Crear pedido y empezar a enviar</button>
+          <div id="pedErr" class="err"></div>
+        </div>
+      </div>
+      <div id="pedList"></div>
     </div>
   </section>
 
@@ -533,6 +582,7 @@ async function reload(manual) {
   if (meNow) me = meNow;
   refreshSelects(); render();
   if (!$('sec-dealers').classList.contains('hidden')) renderDealers();
+  if (!$('sec-pedidos').classList.contains('hidden')) renderPedPick();
   if (!$('sec-fin').classList.contains('hidden')) renderFin();
   if (openCarId) { if (cars.some(x => x.id === openCarId)) openCar(openCarId); else closeModal(); }
   if (manual) toast('Stock actualizado');
@@ -555,11 +605,12 @@ function refreshSelects() {
 /* =================== PESTAÑAS =================== */
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
 function showTab(t) {
-  ['stock', 'add', 'import', 'dealers', 'fin', 'account'].forEach(x => {
+  ['stock', 'add', 'import', 'dealers', 'pedidos', 'fin', 'account'].forEach(x => {
     show('sec-' + x, x === t);
     document.querySelector(`[data-tab="${x}"]`).classList.toggle('active', x === t);
   });
   if (t === 'dealers') renderDealers();
+  if (t === 'pedidos') { renderPedPick(); loadPedidos(); }
   if (t === 'fin') { renderFin(); if (isAdmin()) renderFinEditor(); }
   if (t === 'account') $('accInfo').innerHTML = `Usuario: <b>${esc(me.username)}</b> · ${isAdmin() ? 'Administrador' : 'Colega'}${me.agency ? ' · ' + esc(me.agency) : ''}`;
   if (t === 'add' && !$('carForm').id.value) cancelEdit(false);
@@ -915,6 +966,147 @@ async function saveFin() {
   toast('Tasas guardadas ✔ Se recalculó todo el stock');
 }
 
+
+/* =================== PEDIDOS A COLEGAS =================== */
+// Cada pedido guarda en "envios" una foto de a quién se mandó: { id, nombre, agencia, phone, enviado, resp ('' | 'si' | 'no'), nota }
+let pedidos = [];
+function pedTargets() { return members().filter(p => p.id !== me.id).sort((a, b) => (a.agency || a.username || '').localeCompare(b.agency || b.username || '')); }
+function firstName(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+function pedMsg(p, e) { const n = firstName(e.nombre); return (p.saludo ? `Hola${n ? ' ' + n : ''}! ` : '') + p.texto; }
+function pedWa(p, e) { return `https://wa.me/${e.phone}?text=${encodeURIComponent(pedMsg(p, e))}`; }
+function fmtDT(t) { return new Date(t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+
+function renderPedPick() {
+  const box = $('pedPick');
+  const was = new Set([...box.querySelectorAll('input:checked')].map(i => i.value));
+  const first = !box.dataset.done;
+  box.innerHTML = pedTargets().map(p => {
+    const ph = waPhone(p.phone);
+    const name = esc(p.agency || p.username) + (p.contact ? ` <span class="muted">· ${esc(p.contact)}</span>` : '');
+    if (!ph) return `<label class="inline off"><input type="checkbox" disabled> ${name}<span class="muted">(sin WhatsApp)</span></label>`;
+    return `<label class="inline"><input type="checkbox" value="${p.id}" ${first || was.has(p.id) ? 'checked' : ''} onchange="pedCount()"> ${name}</label>`;
+  }).join('') || '<span class="muted">Todavía no hay colegas cargados.</span>';
+  box.dataset.done = '1';
+  pedCount(); pedPreview();
+}
+function pedPickAll(on) { $('pedPick').querySelectorAll('input:not(:disabled)').forEach(i => i.checked = on); pedCount(); }
+function pedCount() {
+  const all = $('pedPick').querySelectorAll('input:not(:disabled)').length;
+  const n = $('pedPick').querySelectorAll('input:checked').length;
+  $('pedCount').textContent = `(${n} de ${all})`;
+}
+function pedPreview() {
+  const t = $('pedText').value.trim();
+  show('pedPrev', !!t);
+  if (!t) return;
+  const sample = pedTargets().find(p => waPhone(p.phone));
+  $('pedPrevTxt').textContent = pedMsg({ saludo: $('pedHola').checked, texto: t }, { nombre: sample ? (sample.contact || sample.agency || sample.username) : 'Juan' });
+}
+
+async function loadPedidos() {
+  const { data, error } = await sb.from('pedidos').select('*').order('created_at', { ascending: false });
+  const missing = error && /pedidos|PGRST205|42P01|schema cache|does not exist/i.test((error.code || '') + ' ' + (error.message || ''));
+  show('pedSetup', !!missing); show('pedMain', !missing);
+  if (missing) return;
+  if (error) { toast('Error al cargar pedidos: ' + errMsg(error), 5000); return; }
+  pedidos = data || [];
+  renderPedidos();
+}
+
+async function createPedido() {
+  $('pedErr').textContent = '';
+  const texto = $('pedText').value.trim();
+  if (!texto) { $('pedErr').textContent = 'Escribí qué estás buscando.'; return; }
+  const ids = [...$('pedPick').querySelectorAll('input:checked')].map(i => i.value);
+  if (!ids.length) { $('pedErr').textContent = 'Elegí al menos un colega.'; return; }
+  const envios = ids.map(id => { const p = prof(id); return { id, nombre: p.contact || p.agency || p.username, agencia: p.agency || p.username, phone: waPhone(p.phone), enviado: null, resp: '', nota: '' }; });
+  const { data, error } = await sb.from('pedidos').insert({ texto, saludo: $('pedHola').checked, envios, created_by: me.id }).select().single();
+  if (error) { $('pedErr').textContent = errMsg(error); return; }
+  pedidos.unshift(data);
+  $('pedText').value = ''; pedPreview();
+  renderPedidos();
+  toast('Pedido creado. Ahora tocá "Enviar" en cada colega.');
+  document.getElementById('ped_' + data.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function savePed(p, fields) {
+  const { error } = await sb.from('pedidos').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', p.id);
+  if (error) toast('No se pudo guardar: ' + errMsg(error), 5000);
+}
+function pedById(id) { return pedidos.find(x => x.id === id); }
+
+function pedSent(id, i) {   // se llama al tocar "Enviar": WhatsApp se abre solo por el link
+  const p = pedById(id); if (!p) return;
+  p.envios[i].enviado = new Date().toISOString();
+  savePed(p, { envios: p.envios });
+  setTimeout(renderPedidos, 300);
+}
+function pedResp(id, i, r) {
+  const p = pedById(id); if (!p) return;
+  p.envios[i].resp = p.envios[i].resp === r ? '' : r;
+  if (!p.envios[i].enviado) p.envios[i].enviado = new Date().toISOString();
+  savePed(p, { envios: p.envios }); renderPedidos();
+}
+function pedNota(id, i, v) {
+  const p = pedById(id); if (!p) return;
+  p.envios[i].nota = v.trim();
+  savePed(p, { envios: p.envios });
+}
+async function pedClose(id, on) {
+  const p = pedById(id); if (!p) return;
+  p.cerrado = on; await savePed(p, { cerrado: on }); renderPedidos();
+  toast(on ? 'Pedido cerrado. Queda en la bitácora.' : 'Pedido reabierto');
+}
+async function pedDelete(id) {
+  if (!confirm('¿Borrar este pedido de la bitácora? No se puede deshacer.')) return;
+  const { error } = await sb.from('pedidos').delete().eq('id', id);
+  if (error) { toast(errMsg(error), 5000); return; }
+  pedidos = pedidos.filter(x => x.id !== id); renderPedidos();
+}
+function pedReuse(id) {
+  const p = pedById(id); if (!p) return;
+  $('pedText').value = p.texto; $('pedHola').checked = p.saludo; pedPreview();
+  window.scrollTo({ top: 0, behavior: 'smooth' }); $('pedText').focus();
+}
+
+function renderPedidos() {
+  const box = $('pedList');
+  if (!pedidos.length) { box.innerHTML = '<div class="card muted">Todavía no mandaste pedidos. Los que crees van a quedar acá, con quién respondió y qué dijo.</div>'; return; }
+  const abiertos = pedidos.filter(p => !p.cerrado), cerrados = pedidos.filter(p => p.cerrado);
+  box.innerHTML = (abiertos.length ? abiertos.map(pedCard).join('') : '')
+    + (cerrados.length ? `<h3 style="margin:18px 4px 10px">📒 Bitácora (pedidos cerrados)</h3>` + cerrados.map(pedCard).join('') : '');
+}
+function pedCard(p) {
+  const E = p.envios || [];
+  const sent = E.filter(e => e.enviado).length, si = E.filter(e => e.resp === 'si').length, no = E.filter(e => e.resp === 'no').length;
+  const next = E.findIndex(e => !e.enviado);
+  const rows = E.map((e, i) => `
+    <div class="envio ${e.resp === 'si' ? 'done' : ''}">
+      <div><b>${esc(e.agencia)}</b>${e.nombre && e.nombre !== e.agencia ? ` <span class="muted">· ${esc(e.nombre)}</span>` : ''}<br>
+        <span class="muted">${e.enviado ? 'Enviado ' + fmtDT(e.enviado) : 'Sin enviar'}</span></div>
+      <a class="btn ${e.enviado ? 'ghost' : 'wa'} small" target="_blank" rel="noopener" href="${pedWa(p, e)}" onclick="pedSent('${p.id}',${i})">${e.enviado ? '↻ Reenviar' : '💬 Enviar'}</a>
+      ${e.enviado ? `<div class="resp">
+        <button class="btn ghost small si ${e.resp === 'si' ? 'sel' : ''}" onclick="pedResp('${p.id}',${i},'si')">✅ Tiene</button>
+        <button class="btn ghost small no ${e.resp === 'no' ? 'sel' : ''}" onclick="pedResp('${p.id}',${i},'no')">❌ No tiene</button>
+        <input placeholder="Qué te respondió (precio, km, color...)" value="${esc(e.nota)}" onchange="pedNota('${p.id}',${i},this.value)">
+      </div>` : ''}
+    </div>`).join('');
+  return `<details class="card ped" id="ped_${p.id}" ${p.cerrado ? '' : 'open'}>
+    <summary><div class="sum"><div>
+      <span class="muted">${fmtDT(p.created_at)}${p.cerrado ? ' · cerrado' : ''}</span>
+      <div class="counts"><span class="pill gris">Enviados ${sent}/${E.length}</span>${si ? `<span class="pill si">✅ Tienen ${si}</span>` : ''}${no ? `<span class="pill no">❌ No ${no}</span>` : ''}</div>
+    </div><span class="muted">${p.cerrado ? 'Ver ▾' : ''}</span></div></summary>
+    <div class="txt">${esc(p.texto)}</div>
+    ${!p.cerrado && next > -1 ? `<a class="btn wa" style="width:100%;margin-bottom:6px" target="_blank" rel="noopener" href="${pedWa(p, E[next])}" onclick="pedSent('${p.id}',${next})">💬 Enviar al siguiente: ${esc(E[next].agencia)} (${sent + 1} de ${E.length})</a>` : ''}
+    ${!p.cerrado && next === -1 && E.length ? `<p class="muted" style="margin:0 0 6px">✔ Ya se lo mandaste a todos. Marcá qué te respondió cada uno.</p>` : ''}
+    ${rows}
+    <div class="row" style="margin-top:12px">
+      ${p.cerrado ? `<button class="btn ghost small" onclick="pedClose('${p.id}', false)">Reabrir</button>` : `<button class="btn ok small" onclick="pedClose('${p.id}', true)">✔ Cerrar pedido</button>`}
+      <button class="btn ghost small" onclick="pedReuse('${p.id}')">Usar de nuevo</button>
+      <button class="btn danger small" onclick="pedDelete('${p.id}')">Borrar</button>
+    </div>
+  </details>`;
+}
 
 /* =================== FLYER =================== */
 let flyCarId = null, flyBlob = null;
