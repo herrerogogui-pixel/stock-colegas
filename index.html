@@ -238,7 +238,7 @@
   <h1>🚗 Stock Colegas</h1>
   <nav class="tabs" id="tabs">
     <button data-tab="stock" class="active"><span class="ic">🚘</span>Stock</button>
-    <button data-tab="add" class="adminOnly"><span class="ic">➕</span>Cargar</button>
+    <button data-tab="add"><span class="ic">➕</span>Cargar</button>
     <button data-tab="import" class="adminOnly"><span class="ic">📥</span>Excel</button>
     <button data-tab="dealers" class="adminOnly"><span class="ic">👥</span>Colegas</button>
     <button data-tab="pedidos" class="adminOnly"><span class="ic">📣</span>Pedidos</button>
@@ -285,13 +285,13 @@
     <div id="emptyMsg" class="empty hidden">No hay autos que coincidan.</div>
   </section>
 
-  <!-- CARGAR / EDITAR (admin) -->
+  <!-- CARGAR / EDITAR (admin: cualquier auto; colega: solo los suyos) -->
   <section id="sec-add" class="hidden">
     <div class="card">
       <h3 id="carFormTitle">Cargar auto</h3>
       <form id="carForm" class="grid-form" onsubmit="saveCar(event)">
         <input type="hidden" name="id">
-        <label>Colega<select name="owner" id="formOwner" required></select></label>
+        <label class="adminOnly">Colega<select name="owner" id="formOwner"></select></label>
         <label>Marca<input name="brand" required placeholder="Toyota" list="brandList"></label>
         <label>Modelo<input name="model" required placeholder="Corolla"></label>
         <label>Versión<input name="version" placeholder="XEi 2.0 CVT"></label>
@@ -352,7 +352,7 @@
         </div>
         <div id="dErr" class="err" style="grid-column: 1 / -1"></div>
       </form>
-      <p class="muted">Pasale al colega el link de la app, su usuario y su clave. Cada colega ve todo el stock, pero solo puede cambiar el <b>precio</b> y las <b>fotos</b> de sus autos.</p>
+      <p class="muted">Pasale al colega el link de la app, su usuario y su clave. Cada colega ve todo el stock, y puede <b>cargar y editar sus propios autos</b> (datos, precio y fotos). Quitar autos y tocar los de otros colegas queda solo para el administrador.</p>
     </div>
     <div class="card" style="padding:0; overflow-x:auto">
       <table>
@@ -771,9 +771,10 @@ function openCar(id) {
       ${phone && c.owner !== me.id ? `<a class="btn wa" target="_blank" href="https://wa.me/${phone}?text=${msg}">💬 WhatsApp al colega</a><a class="btn ghost" href="tel:+${phone}">📞 Llamar</a>` : ''}
       <button class="btn ghost" onclick="shareCar('${c.id}')">Compartir a cliente</button>
       <button class="btn ghost" onclick="openFlyer('${c.id}')">🖼 Flyer</button>
-      ${isAdmin() ? `
+      ${edit ? `
         <button class="btn ghost" onclick="editCar('${c.id}')">Editar datos</button>
-        <button class="btn ghost" onclick="toggleReserved('${c.id}')">${c.status === 'Reservado' ? 'Liberar reserva' : 'Marcar reservado'}</button>
+        <button class="btn ghost" onclick="toggleReserved('${c.id}')">${c.status === 'Reservado' ? 'Liberar reserva' : 'Marcar reservado'}</button>` : ''}
+      ${isAdmin() ? `
         <button class="btn danger" onclick="removeCar('${c.id}')">Vendido / quitar</button>` : ''}
     </div>`;
   show('modal', true);
@@ -1278,10 +1279,11 @@ let tx0 = null;
 $('viewer').addEventListener('touchstart', e => { tx0 = e.touches[0].clientX; }, { passive: true });
 $('viewer').addEventListener('touchend', e => { if (tx0 === null) return; const dx = e.changedTouches[0].clientX - tx0; if (Math.abs(dx) > 40) stepViewer(dx < 0 ? 1 : -1); tx0 = null; });
 
-/* =================== CARGAR / EDITAR (admin) =================== */
+/* =================== CARGAR / EDITAR =================== */
 async function saveCar(e) {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target).entries());
+  if (!isAdmin()) f.owner = me.id; // el colega siempre carga a su nombre (el servidor también lo controla)
   if (!f.owner) { toast('Primero creá un colega en la pestaña Colegas', 4000); return; }
   const row = {
     owner: f.owner, brand: f.brand.trim(), model: f.model.trim(), version: f.version.trim() || null,
@@ -1298,6 +1300,7 @@ async function saveCar(e) {
 }
 function editCar(id) {
   const c = cars.find(x => x.id === id);
+  if (!c || !canEdit(c)) return;
   closeModal(); showTab('add');
   const f = $('carForm');
   f.id.value = c.id;
