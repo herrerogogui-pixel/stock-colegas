@@ -230,7 +230,7 @@
   .rub > summary .st.ok { color: #065f46; }
   .rub > summary .st.con { color: #111827; font-weight: 700; }
   .rubIn { padding: 0 2px 14px; }
-  .tar { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 9px 0; border-top: 1px dashed #e5e7eb; }
+  .tar { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 9px 0; border-top: 1px dashed #e5e7eb; }
   .tar .nm { font-size: 15px; }
   .stepper { display: inline-flex; align-items: center; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
   .stepper button { border: none; background: #f3f4f6; width: 42px; height: 40px; font-size: 20px; cursor: pointer; }
@@ -238,6 +238,12 @@
   .stepper b { min-width: 34px; text-align: center; }
   .stepper.on { border-color: #1e3a8a; }
   .tar.on .nm { font-weight: 700; }
+  .tar.done { background: #ecfdf5; }
+  .tar.done .nm { text-decoration: line-through; color: #065f46; }
+  .chk { align-items: center; gap: 2px; min-width: 48px; padding: 4px 0; font-size: 11px; cursor: pointer; }
+  .chk input { width: 26px; height: 26px; margin: 0; accent-color: #059669; cursor: pointer; }
+  .chk.off { opacity: .4; }
+  .tar.done .chk { color: #065f46; font-weight: 700; }
   .otro { display: grid; grid-template-columns: 1fr 130px auto; gap: 8px; margin-top: 10px; }
   .work { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 12px; align-items: center; padding: 12px 0; border-top: 1px solid #e5e7eb; }
   .work:first-child { border-top: none; }
@@ -1459,17 +1465,22 @@ function ingOpen(id) { if (ingOpenId !== id && !ingById(id)?.items.length) rubOp
 function ingRubros() { return [...RUBROS, ...new Set([...tarifas.map(t => t.rubro), ...(ingById(ingOpenId)?.items || []).map(i => i.rubro)].filter(r => !RUBROS.includes(r)))]; }
 function rubState(p, r) {
   const it = p.items.filter(i => i.rubro === r);
-  if (it.length) return `<span class="st con">${it.length} ${it.length === 1 ? 'trabajo' : 'trabajos'} · ${fm(it.reduce((s, i) => s + itEst(i), 0))}</span>`;
+  if (it.length) return `<span class="st con">${it.every(i => i.hecho) ? '✔ ' : ''}${it.filter(i => i.hecho).length} de ${it.length} ${it.length === 1 ? 'hecho' : 'hechos'} · ${fm(it.reduce((s, i) => s + itEst(i), 0))}</span>`;
   return p.rubros_ok.includes(r) ? '<span class="st ok">✔ Está bien</span>' : '<span class="st">Sin revisar</span>';
 }
 function rubHtml(p, r) {
   const items = p.items.filter(i => i.rubro === r), ok = p.rubros_ok.includes(r);
   const ts = tarifas.filter(t => t.rubro === r);
-  const rows = ts.map(t => {
-    const i = items.find(x => x.tid === t.id), n = i ? i.cant : 0, pr = i ? i.precio : t.precio;
-    return `<div class="tar ${n ? 'on' : ''}"><div><span class="nm">${esc(t.nombre)}</span><br><span class="muted">${pr > 0 ? `${fm(pr)} por ${esc(t.unidad)}` : 'Sin precio cargado'}${n > 1 && pr > 0 ? ` · <b>${fm(itEst(i))}</b>` : ''}</span></div>
-      <span class="stepper ${n ? 'on' : ''}"><button aria-label="Quitar ${esc(t.nombre)}" ${n ? '' : 'disabled'} onclick="ingQty('${t.id}',-1)">−</button><b>${n}</b><button aria-label="Agregar ${esc(t.nombre)}" onclick="ingQty('${t.id}',1)">+</button></span></div>`;
-  }).join('');
+  // una fila por trabajo de la lista, más los agregados a mano en este auto
+  const line = (i, t) => {
+    const n = i ? i.cant : 0, pr = i ? i.precio : t.precio, nm = i ? i.nombre : t.nombre, un = (i || t).unidad, arg = `'${t ? t.id : ''}','${i ? i.id : ''}'`;
+    return `<div class="tar ${n ? 'on' : ''} ${i && i.hecho ? 'done' : ''}">
+      <label class="chk ${n ? '' : 'off'}"><input type="checkbox" ${i && i.hecho ? 'checked' : ''} aria-label="Realizado: ${esc(nm)}" onchange="ingCheck(this, ${arg})"><span>Hecho</span></label>
+      <div><span class="nm">${esc(nm)}</span><br><span class="muted">${pr > 0 ? `${fm(pr)} por ${esc(un)}` : 'Sin precio cargado'}${n > 1 && pr > 0 ? ` · <b>${fm(itEst(i))}</b>` : ''}</span></div>
+      <span class="stepper ${n ? 'on' : ''}"><button aria-label="Quitar ${esc(nm)}" ${n ? '' : 'disabled'} onclick="ingQty(${arg},-1)">−</button><b>${n}</b><button aria-label="Agregar ${esc(nm)}" onclick="ingQty(${arg},1)">+</button></span></div>`;
+  };
+  const rows = ts.map(t => line(items.find(x => x.tid === t.id), t)).join('')
+    + items.filter(i => !ts.some(t => t.id === i.tid)).map(i => line(i, null)).join('');
   const k = ingRubros().indexOf(r);
   return `<details class="rub" ${rubOpen.has(r) ? 'open' : ''} ontoggle="rubToggle(${k}, this.open)">
     <summary><span>${esc(r)}</span>${rubState(p, r)}</summary>
@@ -1543,8 +1554,13 @@ function rubOk(k) {
   if (on) { rubOpen.delete(r); const nx = rs.slice(k + 1).find(x => !p.rubros_ok.includes(x) && !p.items.some(i => i.rubro === x)); if (nx) rubOpen.add(nx); }
   renderIng();
 }
-function ingQty(tid, d) {
-  const p = ingById(ingOpenId), t = tarifas.find(x => x.id === tid), items = [...p.items], k = items.findIndex(i => i.tid === tid);
+/* tilde de trabajo realizado, al lado de cada ítem */
+function ingCheck(el, tid, id) {
+  if (!id) { el.checked = false; toast('Primero marcá con + cuántos necesita'); return; }
+  ingDone(id, el.checked);
+}
+function ingQty(tid, id, d) {
+  const p = ingById(ingOpenId), items = [...p.items], k = items.findIndex(i => i.id === id), t = k < 0 ? tarifas.find(x => x.id === tid) : items[k];
   if (k < 0) { if (d > 0) items.push({ id: uid(), tid, rubro: t.rubro, nombre: t.nombre, unidad: t.unidad, cant: 1, precio: Number(t.precio) || 0, hecho: false, real: null, prov: '' }); }
   else {
     const n = items[k].cant + d;
