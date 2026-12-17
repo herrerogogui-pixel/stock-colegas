@@ -195,6 +195,92 @@
   .pill.no { background: #fee2e2; color: #991b1b; }
   .pill.gris { background: #e5e7eb; color: #374151; }
   @media (max-width: 799px) { nav.tabs button { padding: 4px 2px; font-size: 10.5px; } }
+
+  /* ingresos y peritaje */
+  .ingSub { margin-bottom: 14px; }
+  #ingStats { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  #ingStats .stat b { white-space: nowrap; }
+  @media (min-width: 800px) and (max-width: 1239px) {
+    header nav.tabs { flex: 1; min-width: 0; flex-wrap: wrap; justify-content: center; }
+    header nav.tabs button { padding: 6px 9px; font-size: 13px; }
+    header nav.tabs button .ic { display: none; }
+  }
+  .ingFilters { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 12px; max-width: 640px; }
+  .ingTableCard { padding: 4px 12px; overflow-x: auto; }
+  .ingTable .n, .ingItems .n { text-align: right; white-space: nowrap; }
+  .ingTable tbody tr.go { cursor: pointer; }
+  .ingTable tbody tr.go:hover { background: #f9fafb; }
+  .ingTable tr:last-child td { border-bottom: none; }
+  .pill.e-Peritaje { background: #fef3c7; color: #92400e; }
+  .pill.e-En { background: #dbeafe; color: #1e40af; }
+  .pill.e-Listo { background: #d1fae5; color: #065f46; }
+  .pill.e-Cerrado { background: #e5e7eb; color: #374151; }
+  .sinp { color: #b45309; font-size: 12px; display: block; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 0; }
+  .steps button { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 9px 4px; font-size: 13px; cursor: pointer; color: #374151; }
+  .steps button.on { background: #1e3a8a; border-color: #1e3a8a; color: #fff; font-weight: 700; }
+  .ingTot { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .ingTot div span { display: block; font-size: 12px; color: #6b7280; }
+  .ingTot div b { font-size: 20px; white-space: nowrap; }
+  .rub { border-top: 1px solid #e5e7eb; }
+  .rub:first-of-type { border-top: none; }
+  .rub > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 2px; font-weight: 600; }
+  .rub > summary::-webkit-details-marker { display: none; }
+  .rub > summary .st { font-weight: 500; font-size: 13px; color: #6b7280; text-align: right; }
+  .rub > summary .st.ok { color: #065f46; }
+  .rub > summary .st.con { color: #111827; font-weight: 700; }
+  .rubIn { padding: 0 2px 14px; }
+  .tar { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 9px 0; border-top: 1px dashed #e5e7eb; }
+  .tar .nm { font-size: 15px; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
+  .stepper button { border: none; background: #f3f4f6; width: 42px; height: 40px; font-size: 20px; cursor: pointer; }
+  .stepper button:disabled { color: #d1d5db; cursor: default; }
+  .stepper b { min-width: 34px; text-align: center; }
+  .stepper.on { border-color: #1e3a8a; }
+  .tar.on .nm { font-weight: 700; }
+  .otro { display: grid; grid-template-columns: 1fr 130px auto; gap: 8px; margin-top: 10px; }
+  .work { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 12px; align-items: center; padding: 12px 0; border-top: 1px solid #e5e7eb; }
+  .work:first-child { border-top: none; }
+  .work > input[type=checkbox] { width: 24px; height: 24px; accent-color: #059669; }
+  .work.done .nm { text-decoration: line-through; color: #6b7280; }
+  .work .est { font-weight: 700; white-space: nowrap; text-align: right; }
+  .work .more { grid-column: 2 / -1; display: grid; grid-template-columns: 130px 130px 1fr auto; gap: 8px; align-items: end; }
+  .work .more input { padding: 8px 10px; font-size: 14px; }
+  .tarRow { display: grid; grid-template-columns: 1fr 120px 140px auto; gap: 8px; margin-bottom: 8px; }
+  .tarHead { font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+  .tarRow input.falta { border-color: #f59e0b; background: #fffbeb; }
+  #tarBody h4 { margin: 20px 0 8px; }
+  .ingBar { position: sticky; bottom: 0; background: #111827; color: #fff; border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 10; }
+  .ingBar b { font-size: 20px; white-space: nowrap; }
+  .ingBar .sinp { color: #fcd34d; }
+  .ingSaved { font-size: 12px; color: #d1d5db; }
+  @media (max-width: 799px) {
+    nav.tabs { overflow-x: auto; justify-content: flex-start; }
+    nav.tabs button { min-width: 52px; }
+    .ingBar { bottom: calc(66px + env(safe-area-inset-bottom)); }
+    .ingTableCard { padding: 0 12px; }
+    .ingTable thead { display: none; }
+    .ingTable, .ingTable tbody { display: block; }
+    .ingTable tr.go { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid #e5e7eb; }
+    .ingTable tr.go:last-child { border-bottom: none; }
+    .ingTable tr.go td { padding: 0; border: none; }
+    .ingTable tr.go td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    .ingTable tr.go td:nth-child(3) { grid-column: 2; grid-row: 1; }
+    .ingTable tr.go td:nth-child(2) { grid-column: 1; grid-row: 2; font-size: 13px; color: #6b7280; }
+    .ingTable tr.go td:nth-child(4) { grid-column: 2; grid-row: 2; font-size: 13px; color: #6b7280; text-align: right; }
+    .ingTable tr.go td.n::before { content: attr(data-l); display: block; font-size: 11px; color: #6b7280; font-weight: 400; }
+    .ingTable tr.go td:nth-child(5) { grid-column: 1; text-align: left; }
+    #ingStats .stat:nth-child(n+4) { display: block; }
+    #ingStats { grid-template-columns: 1fr 1fr; }
+    .ingFilters { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .work .more { grid-template-columns: 1fr 1fr; grid-column: 1 / -1; }
+    .otro { grid-template-columns: 1fr 110px; }
+    .otro .btn { grid-column: 1 / -1; }
+    .tarRow { grid-template-columns: 1fr 1fr auto; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+    .tarRow input:first-child { grid-column: 1 / -1; }
+    .tarHead { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -239,6 +325,7 @@
   <nav class="tabs" id="tabs">
     <button data-tab="stock" class="active"><span class="ic">🚘</span>Stock</button>
     <button data-tab="add"><span class="ic">➕</span>Cargar</button>
+    <button data-tab="ingresos" class="adminOnly"><span class="ic">🔧</span>Ingresos</button>
     <button data-tab="import" class="adminOnly"><span class="ic">📥</span>Excel</button>
     <button data-tab="dealers" class="adminOnly"><span class="ic">👥</span>Colegas</button>
     <button data-tab="pedidos" class="adminOnly"><span class="ic">📣</span>Pedidos</button>
@@ -386,6 +473,75 @@
         </div>
       </div>
       <div id="pedList"></div>
+    </div>
+  </section>
+
+  <!-- INGRESOS Y PERITAJE (admin) -->
+  <section id="sec-ingresos" class="hidden">
+    <div class="card hidden" id="ingSetup">
+      <h3>Falta un paso para usar Ingresos</h3>
+      <p>Hay que crear las tablas una sola vez: en Supabase entrá a <b>SQL Editor → New query</b>, pegá todo el archivo <b>5_ingresos.sql</b> y tocá <b>Run</b>. Después volvé acá y tocá Reintentar.</p>
+      <button class="btn primary" onclick="loadIngresos()">Reintentar</button>
+    </div>
+    <div id="ingMain" class="hidden">
+      <div class="row ingSub" id="ingSub">
+        <button class="btn primary" data-v="lista" onclick="ingView('lista')">📋 Planilla</button>
+        <button class="btn ghost" data-v="precios" onclick="ingView('precios')">💲 Lista de precios</button>
+      </div>
+
+      <div id="ingLista">
+        <div class="stats" id="ingStats"></div>
+        <div class="card">
+          <div class="row">
+            <button class="btn primary" onclick="ingNew()">➕ Nuevo ingreso</button>
+            <button class="btn ghost" onclick="ingExport()">Exportar a Excel</button>
+          </div>
+          <div class="ingFilters">
+            <label>Buscar<input id="ingQ" placeholder="Marca, modelo, patente..." oninput="renderIngList()"></label>
+            <label>Estado<select id="ingF" onchange="renderIngList()"><option value="">Todos menos cerrados</option><option>Peritaje</option><option>En preparación</option><option>Listo</option><option>Cerrado</option></select></label>
+          </div>
+        </div>
+        <div class="card ingTableCard">
+          <table class="ingTable">
+            <thead><tr><th>Vehículo</th><th>Ingreso</th><th>Estado</th><th>Trabajos</th><th class="n">Gasto previsto</th><th class="n">Ya gastado</th></tr></thead>
+            <tbody id="ingBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="ingForm" class="card hidden">
+        <h3 id="ingFormTitle">Nuevo ingreso</h3>
+        <form id="ingF1" class="grid-form" onsubmit="ingSaveForm(event)">
+          <label style="grid-column: 1 / -1" id="ingCarPick">¿Ya está en el stock?<select name="car_id" onchange="ingFromCar(this.value)"></select></label>
+          <label>Marca<input name="brand" required list="brandList" placeholder="Volkswagen"></label>
+          <label>Modelo<input name="model" required placeholder="Fox"></label>
+          <label>Versión<input name="version" placeholder="1.6 Trendline"></label>
+          <label>Año<input name="year" type="number" inputmode="numeric" required min="1960" max="2035"></label>
+          <label>Km<input name="km" type="number" inputmode="numeric" min="0"></label>
+          <label>Patente<input name="patente" autocapitalize="characters" placeholder="AB123CD"></label>
+          <label>Color<input name="color"></label>
+          <label>Cómo entró<select name="origen"><option>Permuta</option><option>Compra</option><option>Consignación</option></select></label>
+          <label>Fecha de ingreso<input name="fecha" type="date" required></label>
+          <label>Precio de toma ($)<input name="toma" inputmode="numeric" placeholder="Opcional" onblur="ingFmt(this)"></label>
+          <label>Precio de venta previsto ($)<input name="venta" inputmode="numeric" placeholder="Opcional" onblur="ingFmt(this)"></label>
+          <label style="grid-column: 1 / -1">Notas<input name="notas" placeholder="Detalles del ingreso, papeles, llaves..."></label>
+          <div class="row" style="grid-column: 1 / -1">
+            <button class="btn primary" type="submit" id="ingSubmit">Guardar y hacer el peritaje</button>
+            <button class="btn ghost" type="button" onclick="ingCancelForm()">Cancelar</button>
+          </div>
+          <div id="ingErr" class="err" style="grid-column: 1 / -1"></div>
+        </form>
+      </div>
+
+      <div id="ingDetail" class="hidden"></div>
+
+      <div id="ingPrecios" class="hidden">
+        <div class="card">
+          <h3>💲 Lista de precios de trabajos</h3>
+          <p class="muted">Cuánto vale cada trabajo, por unidad. Con esto se calcula solo el gasto al marcar el peritaje. Si cambiás un precio, los peritajes ya hechos conservan el que tenían.</p>
+          <div id="tarBody"></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -584,6 +740,7 @@ async function reload(manual) {
   if (!$('sec-dealers').classList.contains('hidden')) renderDealers();
   if (!$('sec-pedidos').classList.contains('hidden')) renderPedPick();
   if (!$('sec-fin').classList.contains('hidden')) renderFin();
+  if (!$('sec-ingresos').classList.contains('hidden')) loadIngresos();
   if (openCarId) { if (cars.some(x => x.id === openCarId)) openCar(openCarId); else closeModal(); }
   if (manual) toast('Stock actualizado');
 }
@@ -605,12 +762,13 @@ function refreshSelects() {
 /* =================== PESTAÑAS =================== */
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
 function showTab(t) {
-  ['stock', 'add', 'import', 'dealers', 'pedidos', 'fin', 'account'].forEach(x => {
+  ['stock', 'add', 'ingresos', 'import', 'dealers', 'pedidos', 'fin', 'account'].forEach(x => {
     show('sec-' + x, x === t);
     document.querySelector(`[data-tab="${x}"]`).classList.toggle('active', x === t);
   });
   if (t === 'dealers') renderDealers();
   if (t === 'pedidos') { renderPedPick(); loadPedidos(); }
+  if (t === 'ingresos') { ingView('lista'); loadIngresos(); }
   if (t === 'fin') { renderFin(); if (isAdmin()) renderFinEditor(); }
   if (t === 'account') $('accInfo').innerHTML = `Usuario: <b>${esc(me.username)}</b> · ${isAdmin() ? 'Administrador' : 'Colega'}${me.agency ? ' · ' + esc(me.agency) : ''}`;
   if (t === 'add' && !$('carForm').id.value) cancelEdit(false);
@@ -775,6 +933,7 @@ function openCar(id) {
         <button class="btn ghost" onclick="editCar('${c.id}')">Editar datos</button>
         <button class="btn ghost" onclick="toggleReserved('${c.id}')">${c.status === 'Reservado' ? 'Liberar reserva' : 'Marcar reservado'}</button>` : ''}
       ${isAdmin() ? `
+        <button class="btn ghost" onclick="ingFromStock('${c.id}')">🔧 Peritaje y gastos</button>
         <button class="btn danger" onclick="removeCar('${c.id}')">Vendido / quitar</button>` : ''}
     </div>`;
   show('modal', true);
@@ -1109,6 +1268,373 @@ function pedCard(p) {
   </details>`;
 }
 
+/* =================== INGRESOS, PERITAJE Y PREPARACIÓN (admin) =================== */
+// Cada ingreso guarda sus trabajos en "items": { id, tid (trabajo de la lista), rubro, nombre, unidad, cant, precio, hecho, real, prov }
+// El precio se copia al marcar el trabajo: si después cambia la lista, los peritajes viejos no se modifican.
+const RUBROS = ['Chapa y pintura', 'Mecánica', 'Tren delantero y frenos', 'Cubiertas y llantas', 'Electricidad y aire', 'Vidrios y ópticas', 'Interior', 'Estética y limpieza', 'Papeles y otros'];
+const ING_ESTADOS = ['Peritaje', 'En preparación', 'Listo', 'Cerrado'];
+let ings = [], tarifas = [], ingOpenId = null, ingEditId = null, ingToStock = null;
+let rubOpen = new Set();
+const ingDirty = new Map();      // id -> campos sin guardar
+const ingBusy = new Set(), ingTimers = {};
+
+const ingById = id => ings.find(x => x.id === id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function fmtDay(s) { return String(s || '').slice(0, 10).split('-').reverse().join('/'); }
+function numOrNull(v) { const n = parsePrice(v ?? ''); return isNaN(n) || n < 0 ? null : n; }
+function fmtIn(v) { return v === null || v === undefined || v === '' ? '' : Number(v).toLocaleString('es-AR'); }
+function ingFmt(el) { el.value = fmtIn(numOrNull(el.value)); }
+
+const itEst = i => (Number(i.cant) || 0) * (Number(i.precio) || 0);
+const hasReal = i => i.real !== null && i.real !== undefined && i.real !== '';
+const itFinal = i => hasReal(i) ? Number(i.real) : itEst(i);
+const sinPrecio = i => !hasReal(i) && !(Number(i.precio) > 0);
+/* previsto = lo hecho a su costo real + lo que falta según la lista */
+function ingCalc(p) {
+  const it = p.items || [], done = it.filter(i => i.hecho);
+  return {
+    n: it.length, hechos: done.length, sin: it.filter(sinPrecio).length,
+    presup: it.reduce((s, i) => s + itEst(i), 0),
+    previsto: it.reduce((s, i) => s + (i.hecho ? itFinal(i) : itEst(i)), 0),
+    gastado: done.reduce((s, i) => s + itFinal(i), 0)
+  };
+}
+const sinTxt = n => n ? `<span class="sinp">+ ${n} sin precio</span>` : '';
+
+/* ---- datos ---- */
+async function loadIngresos() {
+  const [a, b] = await Promise.all([
+    sb.from('ingresos').select('*').order('fecha', { ascending: false }).order('created_at', { ascending: false }),
+    sb.from('peritaje_tarifas').select('*').order('orden')
+  ]);
+  const error = a.error || b.error;
+  const missing = error && /PGRST205|42P01|schema cache|does not exist/i.test((error.code || '') + ' ' + (error.message || ''));
+  if (error && !missing) { toast('Error al cargar ingresos: ' + errMsg(error), 5000); return; }
+  show('ingSetup', !!missing); show('ingMain', !missing);
+  if (missing) return;
+  // no pisar lo que todavía se está guardando
+  ings = a.data.map(r => (ingDirty.has(r.id) || ingBusy.has(r.id)) ? (ingById(r.id) || r) : r);
+  tarifas = b.data;
+  if (ingOpenId && !ingById(ingOpenId)) { ingOpenId = null; ingView('lista'); return; }
+  renderIngList();
+  if (ingOpenId && !$('ingDetail').contains(document.activeElement)) renderIng();
+  if (!$('ingPrecios').classList.contains('hidden') && !$('ingPrecios').contains(document.activeElement)) renderTarifas();
+}
+function ingView(v) {   // lista | form | detalle | precios
+  show('ingLista', v === 'lista'); show('ingForm', v === 'form'); show('ingDetail', v === 'detalle'); show('ingPrecios', v === 'precios');
+  show('ingSub', v === 'lista' || v === 'precios');
+  $('ingSub').querySelectorAll('button').forEach(b => { b.classList.toggle('primary', b.dataset.v === v); b.classList.toggle('ghost', b.dataset.v !== v); });
+  if (v !== 'detalle' && v !== 'form') ingOpenId = null;
+  if (v === 'lista') renderIngList();
+  if (v === 'precios') renderTarifas();
+  window.scrollTo(0, 0);
+}
+
+/* ---- guardado automático ---- */
+function ingTouch(p, fields) {
+  Object.assign(p, fields);
+  ingDirty.set(p.id, { ...(ingDirty.get(p.id) || {}), ...fields });
+  ingStatus('Guardando...');
+  clearTimeout(ingTimers[p.id]);
+  ingTimers[p.id] = setTimeout(() => ingFlush(p.id), 500);
+}
+async function ingFlush(id) {
+  if (ingBusy.has(id) || !ingDirty.has(id)) return;
+  const p = ingById(id); if (!p) { ingDirty.delete(id); return; }
+  const fields = JSON.parse(JSON.stringify(ingDirty.get(id)));
+  ingDirty.delete(id); ingBusy.add(id);
+  let data = null, error = null;
+  try { ({ data, error } = await sb.from('ingresos').update(fields).eq('id', id).eq('rev', p.rev).select()); } catch (e) { error = e; }
+  ingBusy.delete(id);
+  if (error) {
+    ingDirty.set(id, { ...fields, ...(ingDirty.get(id) || {}) });
+    ingStatus('Sin guardar', true); toast('No se pudo guardar: ' + errMsg(error), 5000); return;
+  }
+  if (!data.length) {     // alguien más lo modificó: se trae la última versión
+    ingDirty.delete(id);
+    toast('Otra persona modificó este ingreso. Se cargó la última versión: revisá tu último cambio.', 6000);
+    document.activeElement?.blur?.(); ingDirty.delete(id);
+    await loadIngresos(); return;
+  }
+  p.rev = data[0].rev; p.updated_at = data[0].updated_at;
+  if (ingDirty.has(id)) ingFlush(id); else ingStatus('Guardado ✔');
+}
+function ingStatus(t, retry) {
+  const el = $('ingSaved'); if (!el) return;
+  el.innerHTML = esc(t) + (retry ? ` <button class="btn ghost small" onclick="ingFlush('${ingOpenId}')">Reintentar</button>` : '');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) [...ingDirty.keys()].forEach(ingFlush); });
+window.addEventListener('beforeunload', e => { if (ingDirty.size || ingBusy.size) { [...ingDirty.keys()].forEach(ingFlush); e.preventDefault(); e.returnValue = ''; } });
+
+/* ---- planilla ---- */
+function ingFiltered() {
+  const q = norm($('ingQ').value), f = $('ingF').value;
+  return ings.filter(p => (f ? p.estado === f : p.estado !== 'Cerrado')
+    && (!q || q.split(' ').every(w => norm(`${p.brand} ${p.model} ${p.version} ${p.year} ${p.patente} ${p.color}`).includes(w))));
+}
+const estPill = e => `<span class="pill e-${esc(e.split(' ')[0])}">${esc(e)}</span>`;
+function renderIngList() {
+  const act = ings.filter(p => p.estado !== 'Cerrado').map(p => ({ p, t: ingCalc(p) }));
+  const sum = k => act.reduce((s, x) => s + x.t[k], 0);
+  $('ingStats').innerHTML = `
+    <div class="stat">En peritaje o preparación<b>${act.filter(x => x.p.estado !== 'Listo').length}</b></div>
+    <div class="stat">Listos<b>${act.filter(x => x.p.estado === 'Listo').length}</b></div>
+    <div class="stat">Gasto previsto<b>${fm(sum('previsto'))}</b>${sinTxt(sum('sin'))}</div>
+    <div class="stat">Falta gastar<b>${fm(sum('previsto') - sum('gastado'))}</b></div>`;
+  const list = ingFiltered();
+  $('ingBody').innerHTML = list.map(p => {
+    const t = ingCalc(p);
+    return `<tr class="go" onclick="ingOpen('${p.id}')">
+      <td><b>${esc(p.brand)} ${esc(p.model)}</b> ${esc(p.year)}<br><span class="muted">${esc([p.version, p.patente].filter(Boolean).join(' · '))}</span></td>
+      <td>${fmtDay(p.fecha)}</td><td>${estPill(p.estado)}</td>
+      <td>${t.n ? `${t.hechos} de ${t.n} hechos` : 'Sin trabajos'}</td>
+      <td class="n" data-l="Gasto previsto"><b>${fm(t.previsto)}</b>${sinTxt(t.sin)}</td>
+      <td class="n" data-l="Ya gastado">${fm(t.gastado)}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" class="empty">${ings.length ? 'No hay ingresos que coincidan.' : 'Todavía no hay ingresos. Tocá <b>Nuevo ingreso</b> cuando entre un auto.'}</td></tr>`;
+}
+function ingExport() {
+  const head = ['Ingreso', 'Marca', 'Modelo', 'Versión', 'Año', 'Km', 'Patente', 'Origen', 'Estado', 'Rubro', 'Trabajo', 'Cantidad', 'Precio unitario', 'Presupuesto', 'Hecho', 'Costo real', 'Proveedor'];
+  const rows = ingFiltered().flatMap(p => {
+    const base = [fmtDay(p.fecha), p.brand, p.model, p.version, p.year, p.km, p.patente, p.origen, p.estado];
+    return (p.items || []).length ? p.items.map(i => [...base, i.rubro, i.nombre, i.cant, i.precio, itEst(i), i.hecho ? 'Sí' : 'No', hasReal(i) ? i.real : '', i.prov]) : [base];
+  });
+  downloadBlob(toCSV([head, ...rows]), 'ingresos_y_gastos.csv', 'text/csv;charset=utf-8');
+}
+
+/* ---- alta y edición de datos ---- */
+function ingNew(carId) {
+  ingEditId = null; ingOpenId = null;
+  const f = $('ingF1'); f.reset(); $('ingErr').textContent = '';
+  const used = new Set(ings.filter(p => p.estado !== 'Cerrado').map(p => p.car_id));
+  const opt = c => `<option value="${c.id}">${esc(carTitle(c))} ${esc(c.year)}</option>`;
+  const free = cars.filter(c => !used.has(c.id)).sort((a, b) => carTitle(a).localeCompare(carTitle(b)));
+  const mine = free.filter(c => c.owner === me.id), rest = free.filter(c => c.owner !== me.id);
+  f.car_id.innerHTML = '<option value="">No, es un auto nuevo (completar abajo)</option>'
+    + (mine.length ? `<optgroup label="Mis autos">${mine.map(opt).join('')}</optgroup>` : '')
+    + (rest.length ? `<optgroup label="De otros usuarios">${rest.map(opt).join('')}</optgroup>` : '');
+  f.fecha.value = today();
+  show('ingCarPick', true);
+  $('ingFormTitle').textContent = 'Nuevo ingreso'; $('ingSubmit').textContent = 'Guardar y hacer el peritaje';
+  if (carId) { f.car_id.value = carId; ingFromCar(carId); }
+  ingView('form');
+}
+function ingFromCar(id) {
+  const c = cars.find(x => x.id === id), f = $('ingF1'); if (!c) return;
+  ['brand', 'model', 'version', 'year', 'color'].forEach(k => f[k].value = c[k] ?? '');
+  f.km.value = c.km || ''; f.venta.value = c.currency === 'ARS' && c.price > 0 ? fmtIn(c.price) : '';
+}
+function ingEdit(id) {
+  const p = ingById(id), f = $('ingF1'); ingEditId = id; f.reset(); $('ingErr').textContent = '';
+  ['brand', 'model', 'version', 'year', 'km', 'patente', 'color', 'origen', 'fecha', 'notas'].forEach(k => f[k].value = p[k] ?? '');
+  f.toma.value = fmtIn(p.toma); f.venta.value = fmtIn(p.venta);
+  show('ingCarPick', false);
+  $('ingFormTitle').textContent = `Datos del ${p.brand} ${p.model} ${p.year}`; $('ingSubmit').textContent = 'Guardar datos';
+  ingView('form');
+}
+function ingCancelForm() { if (ingEditId) { const id = ingEditId; ingEditId = null; ingOpen(id); } else ingView('lista'); }
+async function ingSaveForm(e) {
+  e.preventDefault(); $('ingErr').textContent = '';
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  for (const k of ['toma', 'venta']) if (f[k].trim() && numOrNull(f[k]) === null) { $('ingErr').textContent = 'Revisá los precios: tienen que ser números.'; return; }
+  const t = s => String(s || '').trim() || null;
+  const row = { brand: f.brand.trim(), model: f.model.trim(), version: t(f.version), year: +f.year, km: +f.km || 0, patente: t(f.patente)?.toUpperCase().replace(/\s+/g, '') || null, color: t(f.color), origen: f.origen, fecha: f.fecha, toma: numOrNull(f.toma), venta: numOrNull(f.venta), notas: t(f.notas) };
+  if (ingEditId) { const p = ingById(ingEditId); ingEditId = null; ingOpen(p.id); ingTouch(p, row); renderIng(); return; }
+  const btn = $('ingSubmit'); btn.disabled = true;
+  const { data, error } = await sb.from('ingresos').insert({ ...row, car_id: f.car_id || null, created_by: me.id }).select().single();
+  btn.disabled = false;
+  if (error) { $('ingErr').textContent = errMsg(error); return; }
+  ings.unshift(data); rubOpen = new Set([RUBROS[0]]); ingOpen(data.id); toast('Ingreso cargado ✔ Marcá qué trabajos necesita');
+}
+/* desde la ficha del auto en Stock */
+async function ingFromStock(carId) {
+  closeModal(); showTab('ingresos'); await loadIngresos();
+  if ($('ingMain').classList.contains('hidden')) return;
+  const p = ings.find(x => x.car_id === carId && x.estado !== 'Cerrado');
+  if (p) ingOpen(p.id); else ingNew(carId);
+}
+
+/* ---- ficha: peritaje + preparación ---- */
+function ingOpen(id) { if (ingOpenId !== id && !ingById(id)?.items.length) rubOpen = new Set([RUBROS[0]]); ingOpenId = id; ingView('detalle'); ingOpenId = id; renderIng(); }
+function ingRubros() { return [...RUBROS, ...new Set([...tarifas.map(t => t.rubro), ...(ingById(ingOpenId)?.items || []).map(i => i.rubro)].filter(r => !RUBROS.includes(r)))]; }
+function rubState(p, r) {
+  const it = p.items.filter(i => i.rubro === r);
+  if (it.length) return `<span class="st con">${it.length} ${it.length === 1 ? 'trabajo' : 'trabajos'} · ${fm(it.reduce((s, i) => s + itEst(i), 0))}</span>`;
+  return p.rubros_ok.includes(r) ? '<span class="st ok">✔ Está bien</span>' : '<span class="st">Sin revisar</span>';
+}
+function rubHtml(p, r) {
+  const items = p.items.filter(i => i.rubro === r), ok = p.rubros_ok.includes(r);
+  const ts = tarifas.filter(t => t.rubro === r);
+  const rows = ts.map(t => {
+    const i = items.find(x => x.tid === t.id), n = i ? i.cant : 0, pr = i ? i.precio : t.precio;
+    return `<div class="tar ${n ? 'on' : ''}"><div><span class="nm">${esc(t.nombre)}</span><br><span class="muted">${pr > 0 ? `${fm(pr)} por ${esc(t.unidad)}` : 'Sin precio cargado'}${n > 1 && pr > 0 ? ` · <b>${fm(itEst(i))}</b>` : ''}</span></div>
+      <span class="stepper ${n ? 'on' : ''}"><button aria-label="Quitar ${esc(t.nombre)}" ${n ? '' : 'disabled'} onclick="ingQty('${t.id}',-1)">−</button><b>${n}</b><button aria-label="Agregar ${esc(t.nombre)}" onclick="ingQty('${t.id}',1)">+</button></span></div>`;
+  }).join('');
+  const k = ingRubros().indexOf(r);
+  return `<details class="rub" ${rubOpen.has(r) ? 'open' : ''} ontoggle="rubToggle(${k}, this.open)">
+    <summary><span>${esc(r)}</span>${rubState(p, r)}</summary>
+    <div class="rubIn">${items.length ? '' : `<button class="btn ${ok ? 'ok' : 'ghost'} small" style="margin-bottom:8px" onclick="rubOk(${k})">${ok ? '✔ Está bien (tocá para desmarcar)' : '✔ Está bien, no hay que hacer nada'}</button>`}
+      ${rows}
+      <form class="otro" onsubmit="ingOtro(event, ${k})"><input name="nombre" required placeholder="Otro trabajo..." aria-label="Otro trabajo"><input name="precio" inputmode="numeric" placeholder="$ Costo" aria-label="Costo" onblur="ingFmt(this)"><button class="btn ghost">Agregar</button></form>
+    </div></details>`;
+}
+function workHtml(i) {
+  return `<div class="work ${i.hecho ? 'done' : ''}" id="w_${i.id}">
+    <input type="checkbox" ${i.hecho ? 'checked' : ''} aria-label="Hecho: ${esc(i.nombre)}" onchange="ingDone('${i.id}', this.checked)">
+    <div><span class="nm">${esc(i.nombre)}${i.cant > 1 ? ` × ${i.cant}` : ''}</span><br><span class="muted">${esc(i.rubro)}</span></div>
+    <div class="est" id="we_${i.id}">${workEst(i)}</div>
+    <div class="more">
+      <label>Precio c/u ($)<input inputmode="numeric" value="${i.precio > 0 ? fmtIn(i.precio) : ''}" placeholder="Falta" onchange="ingItem('${i.id}','precio',this)"></label>
+      <label>Costo real total ($)<input inputmode="numeric" value="${fmtIn(i.real)}" placeholder="Al pagar" onchange="ingItem('${i.id}','real',this)"></label>
+      <label>Quién lo hace<input value="${esc(i.prov || '')}" placeholder="Chapista, taller..." onchange="ingItem('${i.id}','prov',this)"></label>
+      <button class="btn danger small" onclick="ingDel('${i.id}')">Quitar</button>
+    </div></div>`;
+}
+function workEst(i) { return sinPrecio(i) ? '<span class="sinp">Falta precio</span>' : fm(i.hecho ? itFinal(i) : itEst(i)); }
+function totHtml(p) {
+  const t = ingCalc(p), costo = p.toma > 0 ? Number(p.toma) + t.previsto : null;
+  const dif = costo !== null && p.venta > 0 ? Number(p.venta) - costo : null;
+  return `<div><span>Presupuesto del peritaje</span><b>${fm(t.presup)}</b></div>
+    <div><span>Ya gastado</span><b>${fm(t.gastado)}</b></div>
+    <div><span>Falta gastar</span><b>${fm(t.previsto - t.gastado)}</b></div>
+    ${costo !== null ? `<div><span>Costo total (toma + gastos)</span><b>${fm(costo)}</b></div>` : ''}
+    ${dif !== null ? `<div><span>Diferencia con la venta prevista</span><b style="color:${dif < 0 ? '#b91c1c' : '#065f46'}">${dif < 0 ? '−' : ''}${fm(Math.abs(dif))}</b></div>` : ''}`;
+}
+function renderIng() {
+  const p = ingById(ingOpenId); if (!p) return;
+  const rs = ingRubros(), rev = rs.filter(r => p.rubros_ok.includes(r) || p.items.some(i => i.rubro === r)).length;
+  const works = [...p.items].sort((a, b) => (a.hecho ? 1 : 0) - (b.hecho ? 1 : 0) || rs.indexOf(a.rubro) - rs.indexOf(b.rubro));
+  const inStock = p.car_id && cars.some(c => c.id === p.car_id);
+  $('ingDetail').innerHTML = `
+    <div class="row" style="margin-bottom:10px"><button class="btn ghost small" onclick="ingView('lista')">‹ Volver a la planilla</button></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between; align-items:flex-start">
+        <div><h2 style="margin:0; font-size:20px">${esc(p.brand)} ${esc(p.model)} ${esc(p.version || '')} ${esc(p.year)}</h2>
+          <div class="muted">${[p.patente && esc(p.patente), p.km > 0 && fmtKm(p.km) + ' km', esc(p.origen), 'ingresó el ' + fmtDay(p.fecha)].filter(Boolean).join(' · ')}</div></div>
+        <button class="btn ghost small" onclick="ingEdit('${p.id}')">Editar datos</button>
+      </div>
+      ${p.notas ? `<p style="margin:10px 0 0">📝 ${esc(p.notas)}</p>` : ''}
+      <div class="steps">${ING_ESTADOS.map(s => `<button class="${p.estado === s ? 'on' : ''}" onclick="ingEstado('${s}')">${s}</button>`).join('')}</div>
+    </div>
+    <div class="card"><h3>💰 Gastos</h3><div class="ingTot" id="ingTot">${totHtml(p)}</div></div>
+    <div class="card"><h3>🔍 Peritaje <span class="muted">· ${rev} de ${rs.length} rubros revisados</span></h3>${rs.map(r => rubHtml(p, r)).join('')}</div>
+    <div class="card"><h3>🔧 Trabajos para prepararlo</h3>${works.length ? works.map(workHtml).join('') : '<p class="muted" style="margin:0">Cuando marques trabajos en el peritaje aparecen acá, para ir tildándolos a medida que se hacen.</p>'}</div>
+    <div class="row" style="margin-bottom:14px">
+      ${inStock ? `<button class="btn ghost" onclick="openCar('${p.car_id}')">Ver en el stock</button>` : `<button class="btn primary" onclick="ingPass('${p.id}')">🚘 Cargar al stock</button>`}
+      <button class="btn danger" onclick="ingDelete('${p.id}')">Borrar ingreso</button>
+    </div>
+    <div class="ingBar"><div>Gasto previsto<span id="ingBarSin">${sinTxt(ingCalc(p).sin)}</span></div><div style="text-align:right"><b id="ingBarTot">${fm(ingCalc(p).previsto)}</b><div class="ingSaved" id="ingSaved" aria-live="polite">${ingDirty.has(p.id) || ingBusy.has(p.id) ? 'Guardando...' : ''}</div></div></div>`;
+}
+/* actualiza los números sin redibujar, para no perder lo que se está escribiendo */
+function ingNums(p) {
+  const t = ingCalc(p);
+  $('ingTot').innerHTML = totHtml(p); $('ingBarTot').textContent = fm(t.previsto); $('ingBarSin').innerHTML = sinTxt(t.sin);
+}
+function rubToggle(k, on) { const r = ingRubros()[k]; on ? rubOpen.add(r) : rubOpen.delete(r); }
+function ingEstado(s) {
+  const p = ingById(ingOpenId), left = p.items.filter(i => !i.hecho).length;
+  if (s === p.estado) return;
+  if (s === 'Listo' && left && !confirm(left === 1 ? 'Queda 1 trabajo sin hacer. ¿Marcarlo listo igual?' : `Quedan ${left} trabajos sin hacer. ¿Marcarlo listo igual?`)) return;
+  ingTouch(p, { estado: s }); renderIng();
+}
+function rubOk(k) {
+  const p = ingById(ingOpenId), rs = ingRubros(), r = rs[k], on = !p.rubros_ok.includes(r);
+  ingTouch(p, { rubros_ok: on ? [...p.rubros_ok, r] : p.rubros_ok.filter(x => x !== r) });
+  if (on) { rubOpen.delete(r); const nx = rs.slice(k + 1).find(x => !p.rubros_ok.includes(x) && !p.items.some(i => i.rubro === x)); if (nx) rubOpen.add(nx); }
+  renderIng();
+}
+function ingQty(tid, d) {
+  const p = ingById(ingOpenId), t = tarifas.find(x => x.id === tid), items = [...p.items], k = items.findIndex(i => i.tid === tid);
+  if (k < 0) { if (d > 0) items.push({ id: uid(), tid, rubro: t.rubro, nombre: t.nombre, unidad: t.unidad, cant: 1, precio: Number(t.precio) || 0, hecho: false, real: null, prov: '' }); }
+  else {
+    const n = items[k].cant + d;
+    if (n < 1) { if ((items[k].hecho || hasReal(items[k])) && !confirm('Este trabajo ya tiene datos cargados. ¿Quitarlo?')) return; items.splice(k, 1); }
+    else items[k] = { ...items[k], cant: n };
+  }
+  ingTouch(p, { items, rubros_ok: p.rubros_ok.filter(x => x !== t.rubro) }); renderIng();
+}
+function ingOtro(e, k) {
+  e.preventDefault();
+  const p = ingById(ingOpenId), r = ingRubros()[k], nombre = e.target.nombre.value.trim(); if (!nombre) return;
+  ingTouch(p, { items: [...p.items, { id: uid(), tid: null, rubro: r, nombre, unidad: 'trabajo', cant: 1, precio: numOrNull(e.target.precio.value) || 0, hecho: false, real: null, prov: '' }], rubros_ok: p.rubros_ok.filter(x => x !== r) });
+  renderIng(); toast('Trabajo agregado ✔');
+}
+function ingSetItem(p, id, f) { ingTouch(p, { items: p.items.map(i => i.id === id ? { ...i, ...f } : i) }); return p.items.find(i => i.id === id); }
+function ingDone(id, on) { const p = ingById(ingOpenId); ingSetItem(p, id, { hecho: on }); if (on && p.estado === 'Peritaje') ingTouch(p, { estado: 'En preparación' }); renderIng(); }
+function ingItem(id, k, el) {
+  const p = ingById(ingOpenId);
+  let v = el.value.trim();
+  if (k !== 'prov') {
+    const n = numOrNull(v);
+    if (v && n === null) { toast('Poné un número'); const o = p.items.find(i => i.id === id); el.value = k === 'precio' && !(o.precio > 0) ? '' : fmtIn(o[k]); return; }
+    v = k === 'precio' ? (n || 0) : n; el.value = k === 'precio' && !v ? '' : fmtIn(v);
+  }
+  const i = ingSetItem(p, id, { [k]: v });
+  $('we_' + id).innerHTML = workEst(i); ingNums(p);
+  const rs = ingRubros(), st = $('ingDetail').querySelectorAll('.rub > summary .st')[rs.indexOf(i.rubro)]; if (st) st.outerHTML = rubState(p, i.rubro);
+}
+function ingDel(id) {
+  const p = ingById(ingOpenId), i = p.items.find(x => x.id === id);
+  if (!confirm(`¿Quitar "${i.nombre}" de los trabajos?`)) return;
+  ingTouch(p, { items: p.items.filter(x => x.id !== id) }); renderIng();
+}
+async function ingDelete(id) {
+  const p = ingById(id);
+  if (!confirm(`¿Borrar el ingreso del ${p.brand} ${p.model} ${p.year} con su peritaje y sus gastos? No se puede deshacer. Si solo terminó, marcalo como Cerrado.`)) return;
+  clearTimeout(ingTimers[id]); ingDirty.delete(id);
+  const { error } = await sb.from('ingresos').delete().eq('id', id);
+  if (error) { toast(errMsg(error), 5000); return; }
+  ings = ings.filter(x => x.id !== id); ingView('lista'); toast('Ingreso borrado');
+}
+/* pasar el auto al stock con los datos ya cargados */
+function ingPass(id) {
+  const p = ingById(id); showTab('add'); cancelEdit(false);
+  const f = $('carForm');
+  f.owner.value = me.id;
+  ['brand', 'model', 'version', 'year', 'km', 'color'].forEach(k => f[k].value = p[k] ?? '');
+  f.currency.value = 'ARS'; f.price.value = p.venta ?? '';
+  ingToStock = id; show('carCancel', true);
+  $('carFormTitle').textContent = `Cargar al stock: ${p.brand} ${p.model} ${p.year}`;
+}
+
+/* ---- lista de precios ---- */
+function renderTarifas() {
+  const rs = [...RUBROS, ...new Set(tarifas.map(t => t.rubro).filter(r => !RUBROS.includes(r)))];
+  $('tarBody').innerHTML = rs.map((r, k) => `<h4>${esc(r)}</h4>
+    <div class="tarRow tarHead"><span>Trabajo</span><span>Se cobra por</span><span>Precio ($)</span><span></span></div>
+    ${tarifas.filter(t => t.rubro === r).map(t => `<div class="tarRow">
+      <input value="${esc(t.nombre)}" aria-label="Trabajo" onchange="tarSave('${t.id}','nombre',this)">
+      <input value="${esc(t.unidad)}" aria-label="Se cobra por" onchange="tarSave('${t.id}','unidad',this)">
+      <input class="${t.precio > 0 ? '' : 'falta'}" inputmode="numeric" value="${t.precio > 0 ? fmtIn(t.precio) : ''}" placeholder="Falta precio" aria-label="Precio de ${esc(t.nombre)}" onchange="tarSave('${t.id}','precio',this)">
+      <button class="btn danger small" aria-label="Borrar ${esc(t.nombre)}" onclick="tarDel('${t.id}')">✕</button></div>`).join('')}
+    <button class="btn ghost small" onclick="tarAdd(${k})">+ Agregar trabajo</button>`).join('');
+}
+async function tarSave(id, k, el) {
+  const t = tarifas.find(x => x.id === id); let v = el.value.trim();
+  const back = () => { el.value = k === 'precio' ? (t.precio > 0 ? fmtIn(t.precio) : '') : t[k]; };
+  if (k === 'precio') { const n = numOrNull(v); if (v && n === null) { toast('Poné un número'); back(); return; } v = n || 0; }
+  else if (!v) { toast('No puede quedar vacío'); back(); return; }
+  const { error } = await sb.from('peritaje_tarifas').update({ [k]: v }).eq('id', id);
+  if (error) { toast('No se pudo guardar: ' + errMsg(error), 5000); back(); return; }
+  t[k] = v; back(); if (k === 'precio') el.classList.toggle('falta', !(v > 0));
+  toast('Guardado ✔');
+}
+async function tarAdd(k) {
+  const rs = [...RUBROS, ...new Set(tarifas.map(t => t.rubro).filter(r => !RUBROS.includes(r)))], rubro = rs[k];
+  const nombre = (prompt(`Nuevo trabajo en ${rubro}:`) || '').trim(); if (!nombre) return;
+  const orden = Math.max(0, ...tarifas.filter(t => t.rubro === rubro).map(t => t.orden)) + 10;
+  const { data, error } = await sb.from('peritaje_tarifas').insert({ rubro, nombre, orden }).select().single();
+  if (error) { toast(errMsg(error), 5000); return; }
+  tarifas.push(data); renderTarifas();
+}
+async function tarDel(id) {
+  const t = tarifas.find(x => x.id === id);
+  if (!confirm(`¿Borrar "${t.nombre}" de la lista de precios? Los peritajes que ya lo tienen no cambian.`)) return;
+  const { error } = await sb.from('peritaje_tarifas').delete().eq('id', id);
+  if (error) { toast(errMsg(error), 5000); return; }
+  tarifas = tarifas.filter(x => x.id !== id); renderTarifas();
+}
+
 /* =================== FLYER =================== */
 let flyCarId = null, flyBlob = null;
 function openFlyer(id) { flyCarId = id; show('flyerModal', true); $('flyDate').textContent = fmtFinDate(); drawFlyer(); }
@@ -1296,7 +1822,14 @@ async function saveCar(e) {
   btn.disabled = false;
   if (error) { toast(errMsg(error), 5000); return; }
   if (f.id) { patchLocal(data); toast('Cambios guardados ✔'); cancelEdit(false); showTab('stock'); openCar(data.id); }
-  else { cars.push(data); refreshSelects(); render(); toast('Auto cargado ✔'); cancelEdit(false); showTab('stock'); openCar(data.id); }
+  else {
+    if (ingToStock) {   // viene de un ingreso: queda enlazado con su peritaje
+      const { error: e2 } = await sb.from('ingresos').update({ car_id: data.id }).eq('id', ingToStock);
+      if (e2) toast('El auto se cargó, pero no se pudo enlazar con su ingreso', 5000);
+      ingToStock = null;
+    }
+    cars.push(data); refreshSelects(); render(); toast('Auto cargado ✔'); cancelEdit(false); showTab('stock'); openCar(data.id);
+  }
 }
 function editCar(id) {
   const c = cars.find(x => x.id === id);
@@ -1312,7 +1845,7 @@ function editCar(id) {
 }
 function cancelEdit(goBack) {
   const f = $('carForm'), owner = f.owner.value;
-  f.reset(); f.id.value = ''; if (owner) f.owner.value = owner;
+  f.reset(); f.id.value = ''; ingToStock = null; if (owner) f.owner.value = owner;
   $('carFormTitle').textContent = 'Cargar auto';
   $('carSubmit').textContent = 'Guardar auto';
   show('carCancel', false);
