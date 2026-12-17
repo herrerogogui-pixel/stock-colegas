@@ -4,13 +4,13 @@
 --  Se puede correr más de una vez sin romper nada.
 -- =====================================================================
 
--- ---------- LISTA DE PRECIOS DE TRABAJOS ----------
+-- ---------- LISTA DE TRABAJOS ----------
 create table if not exists public.peritaje_tarifas (
   id          uuid primary key default gen_random_uuid(),
   rubro       text not null,
   nombre      text not null,
   unidad      text not null default 'trabajo',   -- paño, cubierta, trabajo...
-  precio      numeric not null default 0 check (precio >= 0),
+  precio      numeric not null default 0 check (precio >= 0),   -- la app no lo usa
   orden       int not null default 100,
   created_at  timestamptz not null default now()
 );
@@ -70,10 +70,10 @@ create policy "admin tarifas" on public.peritaje_tarifas
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- TRABAJOS INICIALES (solo si la lista está vacía) ----------
--- Los que están en 0 se completan desde la app: Ingresos > Lista de precios.
+-- Sin precios: se cargan a mano en cada auto, porque cada proveedor cobra distinto.
 insert into public.peritaje_tarifas (rubro, nombre, unidad, precio, orden)
 select * from (values
-  ('Chapa y pintura',          'Paño de chapa',                 'paño',     150000::numeric, 10),
+  ('Chapa y pintura',          'Paño de chapa',                 'paño',     0::numeric, 10),
   ('Chapa y pintura',          'Sacabollos',                    'bollo',    0, 20),
   ('Chapa y pintura',          'Reparar paragolpes',            'unidad',   0, 30),
   ('Mecánica',                 'Service (aceite y filtros)',    'trabajo',  0, 10),

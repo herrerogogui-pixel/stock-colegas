@@ -252,9 +252,13 @@
   .work .est { font-weight: 700; white-space: nowrap; text-align: right; }
   .work .more { grid-column: 2 / -1; display: grid; grid-template-columns: 130px 130px 1fr auto; gap: 8px; align-items: end; }
   .work .more input { padding: 8px 10px; font-size: 14px; }
-  .tarRow { display: grid; grid-template-columns: 1fr 120px 140px auto; gap: 8px; margin-bottom: 8px; }
+  .tarRow { display: grid; grid-template-columns: 1fr 140px auto; gap: 8px; margin-bottom: 8px; }
   .tarHead { font-size: 12px; color: #6b7280; margin-bottom: 4px; }
-  .tarRow input.falta { border-color: #f59e0b; background: #fffbeb; }
+  .tarIn { grid-column: 2 / -1; display: grid; grid-template-columns: 180px minmax(0, 320px); gap: 8px; padding-top: 4px; }
+  .tarIn input, .dsc textarea { padding: 8px 10px; }
+  .dsc { grid-column: 1 / -1; }
+  .dsc textarea { resize: vertical; font-size: 16px; }
+  input.falta { border-color: #f59e0b; background: #fffbeb; }
   #tarBody h4 { margin: 20px 0 8px; }
   .ingBar { position: sticky; bottom: 0; background: #111827; color: #fff; border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 10; }
   .ingBar b { font-size: 20px; white-space: nowrap; }
@@ -283,8 +287,8 @@
     .work .more { grid-template-columns: 1fr 1fr; grid-column: 1 / -1; }
     .otro { grid-template-columns: 1fr 110px; }
     .otro .btn { grid-column: 1 / -1; }
-    .tarRow { grid-template-columns: 1fr 1fr auto; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
-    .tarRow input:first-child { grid-column: 1 / -1; }
+    .tarRow { grid-template-columns: 1fr 96px auto; }
+    .tarIn { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
     .tarHead { display: none; }
   }
 </style>
@@ -492,7 +496,7 @@
     <div id="ingMain" class="hidden">
       <div class="row ingSub" id="ingSub">
         <button class="btn primary" data-v="lista" onclick="ingView('lista')">📋 Planilla</button>
-        <button class="btn ghost" data-v="precios" onclick="ingView('precios')">💲 Lista de precios</button>
+        <button class="btn ghost" data-v="precios" onclick="ingView('precios')">📝 Lista de trabajos</button>
       </div>
 
       <div id="ingLista">
@@ -543,8 +547,8 @@
 
       <div id="ingPrecios" class="hidden">
         <div class="card">
-          <h3>💲 Lista de precios de trabajos</h3>
-          <p class="muted">Cuánto vale cada trabajo, por unidad. Con esto se calcula solo el gasto al marcar el peritaje. Si cambiás un precio, los peritajes ya hechos conservan el que tenían.</p>
+          <h3>📝 Lista de trabajos</h3>
+          <p class="muted">Los trabajos que aparecen en cada peritaje. Acá no van precios: el precio y el proveedor se cargan en cada auto. Los cambios no modifican los peritajes ya hechos.</p>
           <div id="tarBody"></div>
         </div>
       </div>
@@ -1275,8 +1279,8 @@ function pedCard(p) {
 }
 
 /* =================== INGRESOS, PERITAJE Y PREPARACIÓN (admin) =================== */
-// Cada ingreso guarda sus trabajos en "items": { id, tid (trabajo de la lista), rubro, nombre, unidad, cant, precio, hecho, real, prov }
-// El precio se copia al marcar el trabajo: si después cambia la lista, los peritajes viejos no se modifican.
+// Cada ingreso guarda sus trabajos en "items": { id, tid (trabajo de la lista), rubro, nombre, unidad, cant, precio, hecho, real, prov (proveedor), desc (descripción) }
+// El precio y el proveedor se cargan a mano en cada auto: no hay precios fijos, cada proveedor cobra distinto.
 const RUBROS = ['Chapa y pintura', 'Mecánica', 'Tren delantero y frenos', 'Cubiertas y llantas', 'Electricidad y aire', 'Vidrios y ópticas', 'Interior', 'Estética y limpieza', 'Papeles y otros'];
 const ING_ESTADOS = ['Peritaje', 'En preparación', 'Listo', 'Cerrado'];
 let ings = [], tarifas = [], ingOpenId = null, ingEditId = null, ingToStock = null;
@@ -1400,10 +1404,10 @@ function renderIngList() {
   }).join('') || `<tr><td colspan="6" class="empty">${ings.length ? 'No hay ingresos que coincidan.' : 'Todavía no hay ingresos. Tocá <b>Nuevo ingreso</b> cuando entre un auto.'}</td></tr>`;
 }
 function ingExport() {
-  const head = ['Ingreso', 'Marca', 'Modelo', 'Versión', 'Año', 'Km', 'Patente', 'Origen', 'Estado', 'Rubro', 'Trabajo', 'Cantidad', 'Precio unitario', 'Presupuesto', 'Hecho', 'Costo real', 'Proveedor'];
+  const head = ['Ingreso', 'Marca', 'Modelo', 'Versión', 'Año', 'Km', 'Patente', 'Origen', 'Estado', 'Rubro', 'Trabajo', 'Cantidad', 'Precio unitario', 'Presupuesto', 'Hecho', 'Costo real', 'Proveedor', 'Descripción'];
   const rows = ingFiltered().flatMap(p => {
     const base = [fmtDay(p.fecha), p.brand, p.model, p.version, p.year, p.km, p.patente, p.origen, p.estado];
-    return (p.items || []).length ? p.items.map(i => [...base, i.rubro, i.nombre, i.cant, i.precio, itEst(i), i.hecho ? 'Sí' : 'No', hasReal(i) ? i.real : '', i.prov]) : [base];
+    return (p.items || []).length ? p.items.map(i => [...base, i.rubro, i.nombre, i.cant, i.precio, itEst(i), i.hecho ? 'Sí' : 'No', hasReal(i) ? i.real : '', i.prov, i.desc]) : [base];
   });
   downloadBlob(toCSV([head, ...rows]), 'ingresos_y_gastos.csv', 'text/csv;charset=utf-8');
 }
@@ -1473,11 +1477,15 @@ function rubHtml(p, r) {
   const ts = tarifas.filter(t => t.rubro === r);
   // una fila por trabajo de la lista, más los agregados a mano en este auto
   const line = (i, t) => {
-    const n = i ? i.cant : 0, pr = i ? i.precio : t.precio, nm = i ? i.nombre : t.nombre, un = (i || t).unidad, arg = `'${t ? t.id : ''}','${i ? i.id : ''}'`;
+    const n = i ? i.cant : 0, nm = i ? i.nombre : t.nombre, un = (i || t).unidad, arg = `'${t ? t.id : ''}','${i ? i.id : ''}'`;
     return `<div class="tar ${n ? 'on' : ''} ${i && i.hecho ? 'done' : ''}">
       <label class="chk ${n ? '' : 'off'}"><input type="checkbox" ${i && i.hecho ? 'checked' : ''} aria-label="Realizado: ${esc(nm)}" onchange="ingCheck(this, ${arg})"><span>Hecho</span></label>
-      <div><span class="nm">${esc(nm)}</span><br><span class="muted">${pr > 0 ? `${fm(pr)} por ${esc(un)}` : 'Sin precio cargado'}${n > 1 && pr > 0 ? ` · <b>${fm(itEst(i))}</b>` : ''}</span></div>
-      <span class="stepper ${n ? 'on' : ''}"><button aria-label="Quitar ${esc(nm)}" ${n ? '' : 'disabled'} onclick="ingQty(${arg},-1)">−</button><b>${n}</b><button aria-label="Agregar ${esc(nm)}" onclick="ingQty(${arg},1)">+</button></span></div>`;
+      <div><span class="nm">${esc(nm)}</span><br><span class="muted">${n ? `<span id="tt_${i.id}">${tarTot(i)}</span>` : `Por ${esc(un)}`}</span></div>
+      <span class="stepper ${n ? 'on' : ''}"><button aria-label="Quitar ${esc(nm)}" ${n ? '' : 'disabled'} onclick="ingQty(${arg},-1)">−</button><b>${n}</b><button aria-label="Agregar ${esc(nm)}" onclick="ingQty(${arg},1)">+</button></span>
+      ${n ? `<div class="tarIn">
+        <label>Precio por ${esc(un)} ($)<input class="${i.precio > 0 ? '' : 'falta'}" data-it="${i.id}" data-k="precio" inputmode="numeric" value="${i.precio > 0 ? fmtIn(i.precio) : ''}" placeholder="Cargar precio" onchange="ingItem('${i.id}','precio',this)"></label>
+        <label>Proveedor<input data-it="${i.id}" data-k="prov" list="provList" value="${esc(i.prov || '')}" placeholder="Quién lo hace" onchange="ingItem('${i.id}','prov',this)"></label>
+        <label class="dsc">Descripción<textarea data-it="${i.id}" data-k="desc" rows="2" placeholder="Detalle del trabajo: qué parte, qué tiene..." onchange="ingItem('${i.id}','desc',this)">${esc(i.desc || '')}</textarea></label></div>` : ''}</div>`;
   };
   const rows = ts.map(t => line(items.find(x => x.tid === t.id), t)).join('')
     + items.filter(i => !ts.some(t => t.id === i.tid)).map(i => line(i, null)).join('');
@@ -1495,12 +1503,14 @@ function workHtml(i) {
     <div><span class="nm">${esc(i.nombre)}${i.cant > 1 ? ` × ${i.cant}` : ''}</span><br><span class="muted">${esc(i.rubro)}</span></div>
     <div class="est" id="we_${i.id}">${workEst(i)}</div>
     <div class="more">
-      <label>Precio c/u ($)<input inputmode="numeric" value="${i.precio > 0 ? fmtIn(i.precio) : ''}" placeholder="Falta" onchange="ingItem('${i.id}','precio',this)"></label>
+      <label>Precio c/u ($)<input data-it="${i.id}" data-k="precio" inputmode="numeric" value="${i.precio > 0 ? fmtIn(i.precio) : ''}" placeholder="Falta" onchange="ingItem('${i.id}','precio',this)"></label>
       <label>Costo real total ($)<input inputmode="numeric" value="${fmtIn(i.real)}" placeholder="Al pagar" onchange="ingItem('${i.id}','real',this)"></label>
-      <label>Quién lo hace<input value="${esc(i.prov || '')}" placeholder="Chapista, taller..." onchange="ingItem('${i.id}','prov',this)"></label>
+      <label>Proveedor<input data-it="${i.id}" data-k="prov" list="provList" value="${esc(i.prov || '')}" placeholder="Chapista, taller..." onchange="ingItem('${i.id}','prov',this)"></label>
       <button class="btn danger small" onclick="ingDel('${i.id}')">Quitar</button>
+      <label class="dsc">Descripción<textarea data-it="${i.id}" data-k="desc" rows="2" placeholder="Detalle del trabajo" onchange="ingItem('${i.id}','desc',this)">${esc(i.desc || '')}</textarea></label>
     </div></div>`;
 }
+function tarTot(i) { return i.precio > 0 ? `${i.cant} × ${fm(i.precio)} = <b>${fm(itEst(i))}</b>` : '<span class="sinp">Falta precio</span>'; }
 function workEst(i) { return sinPrecio(i) ? '<span class="sinp">Falta precio</span>' : fm(i.hecho ? itFinal(i) : itEst(i)); }
 function totHtml(p) {
   const t = ingCalc(p), costo = p.toma > 0 ? Number(p.toma) + t.previsto : null;
@@ -1516,7 +1526,8 @@ function renderIng() {
   const rs = ingRubros(), rev = rs.filter(r => p.rubros_ok.includes(r) || p.items.some(i => i.rubro === r)).length;
   const works = [...p.items].sort((a, b) => (a.hecho ? 1 : 0) - (b.hecho ? 1 : 0) || rs.indexOf(a.rubro) - rs.indexOf(b.rubro));
   const inStock = p.car_id && cars.some(c => c.id === p.car_id);
-  $('ingDetail').innerHTML = `
+  const provs = [...new Set(ings.flatMap(x => (x.items || []).map(i => (i.prov || '').trim())).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  $('ingDetail').innerHTML = `<datalist id="provList">${provs.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="row" style="margin-bottom:10px"><button class="btn ghost small" onclick="ingView('lista')">‹ Volver a la planilla</button></div>
     <div class="card">
       <div class="row" style="justify-content:space-between; align-items:flex-start">
@@ -1561,7 +1572,7 @@ function ingCheck(el, tid, id) {
 }
 function ingQty(tid, id, d) {
   const p = ingById(ingOpenId), items = [...p.items], k = items.findIndex(i => i.id === id), t = k < 0 ? tarifas.find(x => x.id === tid) : items[k];
-  if (k < 0) { if (d > 0) items.push({ id: uid(), tid, rubro: t.rubro, nombre: t.nombre, unidad: t.unidad, cant: 1, precio: Number(t.precio) || 0, hecho: false, real: null, prov: '' }); }
+  if (k < 0) { if (d > 0) items.push({ id: uid(), tid, rubro: t.rubro, nombre: t.nombre, unidad: t.unidad, cant: 1, precio: 0, hecho: false, real: null, prov: '', desc: '' }); }
   else {
     const n = items[k].cant + d;
     if (n < 1) { if ((items[k].hecho || hasReal(items[k])) && !confirm('Este trabajo ya tiene datos cargados. ¿Quitarlo?')) return; items.splice(k, 1); }
@@ -1572,7 +1583,7 @@ function ingQty(tid, id, d) {
 function ingOtro(e, k) {
   e.preventDefault();
   const p = ingById(ingOpenId), r = ingRubros()[k], nombre = e.target.nombre.value.trim(); if (!nombre) return;
-  ingTouch(p, { items: [...p.items, { id: uid(), tid: null, rubro: r, nombre, unidad: 'trabajo', cant: 1, precio: numOrNull(e.target.precio.value) || 0, hecho: false, real: null, prov: '' }], rubros_ok: p.rubros_ok.filter(x => x !== r) });
+  ingTouch(p, { items: [...p.items, { id: uid(), tid: null, rubro: r, nombre, unidad: 'trabajo', cant: 1, precio: numOrNull(e.target.precio.value) || 0, hecho: false, real: null, prov: '', desc: '' }], rubros_ok: p.rubros_ok.filter(x => x !== r) });
   renderIng(); toast('Trabajo agregado ✔');
 }
 function ingSetItem(p, id, f) { ingTouch(p, { items: p.items.map(i => i.id === id ? { ...i, ...f } : i) }); return p.items.find(i => i.id === id); }
@@ -1580,12 +1591,15 @@ function ingDone(id, on) { const p = ingById(ingOpenId); ingSetItem(p, id, { hec
 function ingItem(id, k, el) {
   const p = ingById(ingOpenId);
   let v = el.value.trim();
-  if (k !== 'prov') {
+  if (k === 'precio' || k === 'real') {
     const n = numOrNull(v);
     if (v && n === null) { toast('Poné un número'); const o = p.items.find(i => i.id === id); el.value = k === 'precio' && !(o.precio > 0) ? '' : fmtIn(o[k]); return; }
     v = k === 'precio' ? (n || 0) : n; el.value = k === 'precio' && !v ? '' : fmtIn(v);
   }
   const i = ingSetItem(p, id, { [k]: v });
+  // el mismo dato se ve en el peritaje y en la lista de abajo: se mantienen iguales
+  $('ingDetail').querySelectorAll(`[data-it="${id}"][data-k="${k}"]`).forEach(x => { if (x !== el) x.value = el.value; if (k === 'precio') x.classList.toggle('falta', !(v > 0)); });
+  if ($('tt_' + id)) $('tt_' + id).innerHTML = tarTot(i);
   $('we_' + id).innerHTML = workEst(i); ingNums(p);
   const rs = ingRubros(), st = $('ingDetail').querySelectorAll('.rub > summary .st')[rs.indexOf(i.rubro)]; if (st) st.outerHTML = rubState(p, i.rubro);
 }
@@ -1613,26 +1627,23 @@ function ingPass(id) {
   $('carFormTitle').textContent = `Cargar al stock: ${p.brand} ${p.model} ${p.year}`;
 }
 
-/* ---- lista de precios ---- */
+/* ---- lista de trabajos ---- */
 function renderTarifas() {
   const rs = [...RUBROS, ...new Set(tarifas.map(t => t.rubro).filter(r => !RUBROS.includes(r)))];
   $('tarBody').innerHTML = rs.map((r, k) => `<h4>${esc(r)}</h4>
-    <div class="tarRow tarHead"><span>Trabajo</span><span>Se cobra por</span><span>Precio ($)</span><span></span></div>
+    <div class="tarRow tarHead"><span>Trabajo</span><span>Se cuenta por</span><span></span></div>
     ${tarifas.filter(t => t.rubro === r).map(t => `<div class="tarRow">
       <input value="${esc(t.nombre)}" aria-label="Trabajo" onchange="tarSave('${t.id}','nombre',this)">
-      <input value="${esc(t.unidad)}" aria-label="Se cobra por" onchange="tarSave('${t.id}','unidad',this)">
-      <input class="${t.precio > 0 ? '' : 'falta'}" inputmode="numeric" value="${t.precio > 0 ? fmtIn(t.precio) : ''}" placeholder="Falta precio" aria-label="Precio de ${esc(t.nombre)}" onchange="tarSave('${t.id}','precio',this)">
+      <input value="${esc(t.unidad)}" aria-label="Se cuenta por" onchange="tarSave('${t.id}','unidad',this)">
       <button class="btn danger small" aria-label="Borrar ${esc(t.nombre)}" onclick="tarDel('${t.id}')">✕</button></div>`).join('')}
     <button class="btn ghost small" onclick="tarAdd(${k})">+ Agregar trabajo</button>`).join('');
 }
 async function tarSave(id, k, el) {
-  const t = tarifas.find(x => x.id === id); let v = el.value.trim();
-  const back = () => { el.value = k === 'precio' ? (t.precio > 0 ? fmtIn(t.precio) : '') : t[k]; };
-  if (k === 'precio') { const n = numOrNull(v); if (v && n === null) { toast('Poné un número'); back(); return; } v = n || 0; }
-  else if (!v) { toast('No puede quedar vacío'); back(); return; }
+  const t = tarifas.find(x => x.id === id), v = el.value.trim();
+  if (!v) { toast('No puede quedar vacío'); el.value = t[k]; return; }
   const { error } = await sb.from('peritaje_tarifas').update({ [k]: v }).eq('id', id);
-  if (error) { toast('No se pudo guardar: ' + errMsg(error), 5000); back(); return; }
-  t[k] = v; back(); if (k === 'precio') el.classList.toggle('falta', !(v > 0));
+  if (error) { toast('No se pudo guardar: ' + errMsg(error), 5000); el.value = t[k]; return; }
+  t[k] = v; el.value = v;
   toast('Guardado ✔');
 }
 async function tarAdd(k) {
@@ -1645,7 +1656,7 @@ async function tarAdd(k) {
 }
 async function tarDel(id) {
   const t = tarifas.find(x => x.id === id);
-  if (!confirm(`¿Borrar "${t.nombre}" de la lista de precios? Los peritajes que ya lo tienen no cambian.`)) return;
+  if (!confirm(`¿Borrar "${t.nombre}" de la lista de trabajos? Los peritajes que ya lo tienen no cambian.`)) return;
   const { error } = await sb.from('peritaje_tarifas').delete().eq('id', id);
   if (error) { toast(errMsg(error), 5000); return; }
   tarifas = tarifas.filter(x => x.id !== id); renderTarifas();
